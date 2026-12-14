@@ -1,5 +1,5 @@
-oYJmiei0PEHjzoaRnJk53QE1+Zk7PaEFPhRCtE0Ifcg6PfAGWnWGJ8y1qfHLWYGVNgufNMq8jFlMMp+RXEtrd34CjJYsOwFEmJkQfVliwQ2/9+MlNqIuL7G9ITBZSni9/QsmvSnX9Jjh98O2U7wwJwmjjOjQZ4GKEquWcfzCY0+Wp0JCA/VNWMgprhdVO9P8VATWn9NyY38+iV3OKNFiw1Y2FfP+UAbdeKaPuFPfshjOVu/iR4+D05mdDeJ7w0C6xh7jUn59IoBPDvaw7syo6lPadYi1Ph7DdMUTr1ikXi79R4QeubDu/KI8FKFQb09P+EYIw1ZN1uYZxOUziuVYSuV2F/0nTi4peQBJrB/owZku0ksuwfLeqpvlx6fmb5Majem8r7lAwta2W6kciE/IiCUgCe6Pj3ozUTe8Znf49MUhTO4iFv+gNUI05rck40ISY9/LPCykQ219KkQAhEeEitwGpMtVT8BUvUEChBPw/GWsglR/swK/5u1ZgiGflXx9
-nigel-screen 1797226416 1
+qNqddpiHDTeIBG28UMXmFKGWXjnd+W5cXGP6etyto85TSLNdq0/U+kJWTRcFOSSYz0mDgDJjZCKN2R0bEJfWbqYPSIsebMTR+WjSgWNP/sqVDpJSwGJpZf91Bz1K7gKRGPdOILU+0ksyPcPNU34FoFn8ytpH351T5Pb+otkKuNP6BcKkCN3HYr1klJGg1W5c1nJchBqRhg1icn0ROcYjAwOIKL3GQthVvgkuW3l+uQh75ZVO+b7Gq9snpjhno2TjkZzhFK4H6UAr9WCgnLxJVItTuqsuwEM19uW6VC4gyIcwbqvTMqMvfY+dkSW3Gn4JKQohfgprhDlEM9Ck7PhZxaUPKS7qgbVPCNIW8CNoQnR3siWzgIB0PKzO1kdb6DtAma/AOypFzOMBxZkAr79S1fiog+MCcj3rgRgOX+eojLeyC08sffPWF7vJs49BVg7O3gI/p5YNm/XeY/TNgElPsgeYtO5Az/7K36Y6XTIHq5kRJsNuUcEWhKe/yNOm1Low
+nigel-screen 1797255082 1
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -122,6 +122,7 @@ nigel-screen 1797226416 1
         <div class="date" id="date"></div>
         <div class="next" id="next"></div>
         <div class="note" id="note"></div>
+        <div class="date" id="quiet" hidden>Silenced from your iPhone</div>
       </div>
       <button class="who" id="whoDock" aria-label="Talk to Nigel"><canvas id="cvDock" width="48" height="36" style="width:240px;height:180px"></canvas></button>
       <div class="batt" data-batt></div>
@@ -189,7 +190,7 @@ if (!items) {
   items = [ {id:1,title:'Sample: grade quizzes',day:at(0,0),time:null,done:false},
             {id:2,title:'Sample: staff meeting',day:at(1,0),time:at(1,8),done:false} ];
 }
-const save = merged => { if (!merged) track(); if (PHONE) return PHONE.save(JSON.stringify(items)); try { localStorage.setItem('secretary-items', JSON.stringify(items)); } catch (e) {} };
+const save = merged => { if (!merged) track(); if (PHONE) return PHONE.save(forPhone()); try { localStorage.setItem('secretary-items', JSON.stringify(items)); } catch (e) {} };
 let notes = [];
 
 /* ---------- Google Calendar, both ways, through the user's own helper script (google-helper.gs) ---------- */
@@ -198,6 +199,29 @@ let mine = [], googleAt = 0, googleOk = true, googleOn = false, sent = null, syn
 const recall = (k, other) => { try { return JSON.parse(localStorage.getItem(k)) || other; } catch (e) { return other; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const print = i => JSON.stringify([i.title, i.day, i.time || null, !!i.done]);
+/* "Silence phones" on the iPhone. It reaches the Android phones as one marker in the Nigel calendar, kept far ahead where nobody looks.
+   While it is there they make no alerts of their own. Everything still shows on screen, and Nigel still answers when spoken to. */
+const QUIET = 'quietphones';
+let quiet = recall('quiet', {on:false});
+const silent = () => !POCKET && googleOn && quiet.on;
+const alertSay = msg => { if (!silent()) speak(msg); };
+/* Android sounds its own alarm for anything saved with a time, so while silent the time is put aside under another name. */
+const forPhone = () => JSON.stringify(silent() ? items.map(i => i.time ? Object.assign({}, i, {time:null, held:i.time}) : i) : items);
+items.forEach(i => { if (i.held) { i.time = i.held; delete i.held; } });
+function setQuiet(on) { quiet = {on, dirty:(quiet.dirty || 0) + 1}; keep('quiet', quiet); syncAt = 0; showQuiet(); }
+function showQuiet() {
+  $('quiet').hidden = !silent(); const b = $('hushAll'); if (!b) return;
+  b.hidden = !googleOn; b.setAttribute('aria-pressed', quiet.on); b.classList.toggle('on', quiet.on);
+  b.textContent = quiet.dirty ? (quiet.on ? 'Silencing...' : 'Unsilencing...') : quiet.on ? 'Phones silenced' : 'Silence phones';
+}
+const quietChange = () => !quiet.dirty ? [] : [quiet.on ? {uid:QUIET, title:'Nigel: Android phones silenced', day:ymd(addDays(new Date(), 300)), time:null, done:false} : {uid:QUIET, gone:true}];
+/* Takes the marker out of Google's answer, so it is never treated as a plan. */
+function hearQuiet(r, told) {
+  const on = r.events.some(e => e.uid === QUIET), was = silent(); r.events = r.events.filter(e => e.uid !== QUIET);
+  if (quiet.dirty && quiet.dirty === told) delete quiet.dirty;
+  if (!quiet.dirty) quiet.on = on;
+  keep('quiet', quiet); if (silent() !== was) { save(true); markMine(); } showQuiet();
+}
 const prints = () => { const o = {}; items.forEach(i => { if (i.uid) o[i.uid] = print(i); }); return o; };
 let known = prints(), gone = recall('gone', []);
 const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
@@ -215,9 +239,9 @@ function syncGoogle(now) {
   const old = addDays(midnight(new Date()), -13).getTime(), far = addDays(new Date(), 395).getTime();
   items.forEach(i => { if (i.dirty && (i.day < old || i.day > far)) delete i.dirty; });
   const put = items.filter(i => i.dirty).slice(0, 60), del = gone.slice(0, 40);
-  const cuts = cut.slice(0, 20); sent = {put:{}, del, cuts}; put.forEach(i => sent.put[i.uid] = i.dirty); syncAt = Date.now() + 180000;
+  const cuts = cut.slice(0, 20); sent = {put:{}, del, cuts, quiet:quiet.dirty}; put.forEach(i => sent.put[i.uid] = i.dirty); syncAt = Date.now() + (POCKET ? 180000 : 60000); // often on the desk phones, so silencing them is quick
   const age = Date.now() - (wide ? wide.at : 0);
-  PHONE.syncGoogle(JSON.stringify({wide:age > (view === 'cal' ? 30000 : 3600000), changes:cuts.map(main => ({main})).concat(del.map(uid => ({uid, gone:true})), put.map(i => ({uid:i.uid, title:i.title, day:ymd(i.day), time:i.time || null, done:!!i.done})))}));
+  PHONE.syncGoogle(JSON.stringify({wide:age > (view === 'cal' ? 30000 : 3600000), changes:quietChange().concat(cuts.map(main => ({main}))).concat(del.map(uid => ({uid, gone:true})), put.map(i => ({uid:i.uid, title:i.title, day:ymd(i.day), time:i.time || null, done:!!i.done})))}));
 }
 /* Every calendar in the Google list, for the month view. It is only shown, never announced. */
 let wide = recall('wide', null);
@@ -225,6 +249,7 @@ function onGoogle(text) {
   const was = sent; sent = null; googleOn = PHONE.hasGoogle(); if (!googleOn) { showMine([]); keep('mine', null); googleAt = 0; return render(); }
   let r = null; try { r = text && JSON.parse(text); } catch (e) {}
   if (!r || !r.events || !was) { googleOk = false; syncAt = Math.max(syncAt, Date.now() + 60000); return render(); }
+  hearQuiet(r, was.quiet);
   items.forEach(i => { if (i.dirty && i.dirty === was.put[i.uid]) delete i.dirty; });
   gone = gone.filter(u => !was.del.includes(u)); keep('gone', gone); cut = cut.filter(u => !was.cuts.includes(u)); keep('cut', cut);
   // A different calendar (new, or remade after being deleted) gets every plan again, rather than emptying the planner.
@@ -237,7 +262,7 @@ function onGoogle(text) {
     else if (!i.dirty) { if (i.time !== time) i.fired = !!time && time <= Date.now(); i.title = e.title || 'Untitled'; i.day = day; i.time = time; i.done = e.done; } });
   items = items.filter(i => i.dirty || seen.has(i.uid) || i.day <= from || i.day >= to); // the rest were deleted in Google
   known = prints();
-  if (items.some(i => i.dirty) || gone.length || cut.length) syncAt = Math.min(syncAt, Date.now() + 1500);
+  if (items.some(i => i.dirty) || gone.length || cut.length || quiet.dirty) syncAt = Math.min(syncAt, Date.now() + 1500);
   googleAt = Date.now(); googleOk = true; keep('mine', {at:googleAt, main:r.main}); showMine(r.main); save(true);
   if (r.wide) { wide = Object.assign({at:Date.now()}, r.wide); keep('wide', wide); }
   if (r.mail > mailAt) { mailAt = r.mail; keep('mailAt', mailAt); }
@@ -264,7 +289,7 @@ function showMine(list) {
 function markMine() {
   const old = Date.now() - 3 * DAY; Object.keys(marks).forEach(k => { if (marks[k].day < old) delete marks[k]; });
   mine.forEach(i => marks[i.key] = {day:i.day, fired:i.fired, done:i.done}); keep('marks', marks);
-  if (PHONE && PHONE.remind) PHONE.remind(JSON.stringify(google().filter(i => i.time).map(i => ({id:i.id, title:called(i), time:i.time, done:i.done}))));
+  if (PHONE && PHONE.remind) PHONE.remind(silent() ? '[]' : JSON.stringify(google().filter(i => i.time).map(i => ({id:i.id, title:called(i), time:i.time, done:i.done}))));
 }
 const called = i => i.title + (i.who ? ' for ' + i.who : ''); // events from someone else's calendar say whose they are
 const keepItem = i => i.mine ? markMine() : save();
@@ -296,7 +321,7 @@ function checkMail(d) {
   if (POCKET || !mailAt || Date.now() - mailAt < 28 * 36e5 || d.getHours() < 7 || d.getHours() >= 21 || mailWarned === ymd(d)) return;
   mailWarned = ymd(d); keep('mailWarned', mailWarned); const since = dayName(mailAt);
   notes.unshift('Email not checked since ' + since); render();
-  speak("I haven't been able to check your email since " + since + '. Outlook may need you to sign in on the computer.');
+  alertSay("I haven't been able to check your email since " + since + '. Outlook may need you to sign in on the computer.');
 }
 
 /* ---------- school calendar (published Outlook .ics, read-only) ---------- */
@@ -719,7 +744,7 @@ function battery() {
   document.querySelectorAll('[data-batt]').forEach(b => { b.className = 'batt' + (low ? ' low' : ''); b.textContent = '';
     const c = document.createElement('div'), f = document.createElement('i'); c.className = 'cell'; f.style.width = batt.level + '%'; c.append(f);
     b.append(c, batt.level + '%' + (batt.plug ? ' charging' : low ? ' plug me in' : '')); });
-  if (low && !warned) { warned = true; speak("I'm running low. Plug me in when you can."); }
+  if (low && !warned) { warned = true; alertSay("I'm running low. Plug me in when you can."); }
   if (!low) warned = false;
 }
 function onBattery(level, plugged) { $('lvl').value = level; $('plug').checked = plugged; battery(); }
@@ -727,7 +752,7 @@ let seen = null;
 const noteKeys = {};
 function onNotes(list) { const fresh = seen && list.find(n => !seen.has(n[0])); seen = new Set(list.map(n => n[0])); list.forEach(n => noteKeys[n[1]] = n[0]);
   notes = notes.filter(n => n.startsWith('Now: ')).concat(list.map(n => n[1])).slice(0,8); render();
-  if (fresh && !listening && !$('night').checked) speak('You have a new notification.'); }
+  if (fresh && !listening && !$('night').checked) alertSay('You have a new notification.'); }
 $('lvl').oninput = $('plug').onchange = battery;
 $('night').onchange = () => { dim(); $('screen').classList.toggle('night', $('night').checked); drawClock(); };
 $('notif').onclick = () => { notes.unshift('Sam: are we still on for Friday?'); notes = notes.slice(0,4); render(); speak('You have a new message from Sam.'); };
@@ -750,7 +775,7 @@ function tick() {
   $('note').textContent = notes[0] || '';
   $('next').textContent = (n ? `${called(n)}, ${dayName(n.time) === 'today' ? '' : dayName(n.time) + ' '}${fmt(n.time)}` : open ? `${open} thing${open > 1 ? 's' : ''} to do today` : 'All clear');
   if (schoolText && schoolDay !== d.getDate()) { onCalendar(schoolText, schoolAt, schoolOk); return; }
-  [...items, ...google()].filter(i => i.time && !i.done && !i.fired && i.time <= d.getTime()).forEach(i => { i.fired = true; keepItem(i); if (POCKET && d - i.time > 3e5) return; notes.unshift('Now: ' + called(i)); render(); speak('Time for ' + called(i) + '.'); });
+  [...items, ...google()].filter(i => i.time && !i.done && !i.fired && i.time <= d.getTime()).forEach(i => { i.fired = true; keepItem(i); if (POCKET && d - i.time > 3e5) return; notes.unshift('Now: ' + called(i)); render(); alertSay('Time for ' + called(i) + '.'); });
   checkMail(d);
   if (!POCKET && (view === 'cal' || view === 'open' && !listening && !$('text').value) && Date.now() - touched > 45000) go('dock');
 }
@@ -805,7 +830,7 @@ let frame = 0;
 setInterval(() => { if (document.hidden) return; frame++; attend(); if (view === 'apps') return; drawWho(nigelOn(), reduce ? 10 : frame); drift(); }, 140);
 setInterval(tick, 1000); setInterval(() => syncGoogle(), 1000);
 if (PHONE && PHONE.hasGoogle && PHONE.hasGoogle()) { googleOn = true; const m = recall('mine', null); if (m) { googleAt = m.at; showMine(m.main); } }
-battery(); render(); $('say').textContent = '';
+battery(); render(); showQuiet(); $('say').textContent = '';
 window.nigelStarted = true; // must stay last: the phones keep an update only if it got this far
 </script>
 </body>

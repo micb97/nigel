@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nigel">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Nigel</title>
+<style>
+  :root { --cream:#f3e6cf; --dim:#9c917f; --coral:#e8705f; --green:#7bc48f; --line:#2b2722; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:#35322e; color:var(--cream);
+    font:15px/1.45 Roboto,"Segoe UI",system-ui,sans-serif;
+    display:flex; flex-wrap:wrap; gap:40px; align-items:center; justify-content:center; padding:20px; }
+  button,input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+
+  .phone { width:376px; height:756px; padding:8px; border-radius:40px; background:#15130f; flex:none; }
+  .screen { position:relative; width:360px; height:740px; border-radius:32px; background:#000; overflow:hidden; }
+  .view { position:absolute; top:0; right:0; bottom:0; left:0; transition:opacity .5s; }
+  .view[hidden] { display:none; }
+
+  /* Docked view: one block that wanders over a black screen */
+  #block { position:absolute; left:calc(50% - 150px); top:140px; width:300px; display:flex; flex-direction:column;
+    align-items:center; transition:transform 3s ease-in-out; }
+  #block > * { margin:7px 0; }
+  #block.flip { flex-direction:column-reverse; }
+  .night #block { opacity:.85; }
+  .clockbtn, .who { background:none; border:0; padding:0; display:block; touch-action:manipulation; user-select:none; }
+  canvas { image-rendering:pixelated; display:block; }
+  .info { text-align:center; width:100%; }
+  .date { color:var(--dim); margin-top:10px; }
+  .next { margin-top:8px; font-size:17px; overflow-wrap:anywhere; }
+  .note { margin-top:6px; color:var(--dim); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .batt { display:inline-flex; align-items:center; color:var(--dim); font-size:14px; font-variant-numeric:tabular-nums; }
+  .cell { width:30px; height:14px; border:2px solid currentColor; padding:1px; position:relative; margin-right:11px; }
+  .cell::after { content:""; position:absolute; right:-5px; top:2px; width:3px; height:6px; background:currentColor; }
+  .cell i { display:block; height:100%; background:var(--green); }
+  .low { color:var(--coral); } .low .cell i { background:var(--coral); }
+
+  .ear { color:var(--dim); font-size:13px; } .ear::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--green); margin-right:7px; }
+  .ear[hidden] { display:none; } .top .ear { margin:0 auto 0 12px; }
+
+  /* Planner view */
+  #open { padding:26px 22px 16px; display:flex; flex-direction:column; transition:transform 2s; }
+  #open[hidden] { display:none; }
+  .top { display:flex; justify-content:space-between; align-items:center; }
+  .top b { font-size:20px; font-variant-numeric:tabular-nums; }
+  #open .who { margin:8px auto 0; }
+  .say { min-height:46px; text-align:center; font-size:16px; margin:6px 0 10px; overflow-wrap:anywhere; }
+  .list { flex:1; overflow-y:auto; min-height:0; }
+  h2 { font-size:14px; font-weight:500; color:var(--dim); margin:12px 0 2px; }
+  .row { display:flex; align-items:center; border-bottom:1px solid var(--line); }
+  .row label { flex:1; display:flex; margin-right:10px; align-items:center; min-height:46px; padding:8px 0; min-width:0; cursor:pointer; }
+  .row span { overflow-wrap:anywhere; min-width:0; }
+  .row time { margin-left:auto; padding-left:12px; color:var(--dim); white-space:nowrap; font-size:14px; }
+  .row input { margin:0 12px 0 3px; width:18px; height:18px; accent-color:var(--green); flex:none; }
+  .done span { text-decoration:line-through; color:var(--dim); }
+  .x { background:none; border:0; color:var(--dim); min-width:32px; min-height:44px; font-size:18px; }
+  .x.sure { width:auto; padding:0 8px; font-size:14px; color:#f08a7a; }
+  .row .fixed { flex:1; display:flex; align-items:center; min-height:46px; padding:8px 0; }
+  .tag { color:var(--green); font-size:13px; margin-right:12px; }
+  .stamp { color:var(--dim); font-size:13px; padding:14px 0 4px; }
+  .empty { color:var(--dim); padding:10px 0; }
+  form { display:flex; margin-top:12px; }
+  form > * + * { margin-left:8px; }
+  form input { flex:1; min-width:0; background:#14120f; border:1px solid #4a443b; border-radius:8px; padding:11px 12px; }
+  form input::placeholder { color:#9c917f; }
+  .btn { background:#2a2621; border:1px solid #4a443b; border-radius:8px; padding:10px 14px; }
+  .btn:hover { background:#38332c; }
+  .mic.on { background:var(--coral); color:#000; }
+
+  /* Month view */
+  .screen { touch-action:pan-y; }
+  #cal { padding:24px 22px 16px; display:flex; flex-direction:column; background:#000; }
+  #cal[hidden] { display:none; }
+  .calTop { display:flex; align-items:center; justify-content:space-between; }
+  .calName { width:200px; display:flex; flex-direction:column; align-items:center; }
+  .plainBtn { background:none; border:0; padding:8px 0; }
+  .turn { display:flex; align-items:center; justify-content:space-between; width:170px; margin-top:4px; }
+  .turn .btn { border-radius:0; min-width:44px; min-height:40px; padding:0; } .btn:disabled { opacity:.35; }
+  .days { display:grid; grid-template-columns:repeat(7,1fr); margin-top:12px; justify-items:center; }
+  .wd { margin:0 0 8px; }
+  .day { background:none; border:0; padding:1px 0; width:100%; display:flex; justify-content:center; box-shadow:none; }
+  .day.on { box-shadow:inset 0 0 0 2px var(--green); }
+  #dayList { margin-top:6px; border-top:2px solid var(--line); }
+  .sq { width:10px; height:10px; margin-right:12px; flex:none; }
+  .row small { display:block; color:var(--dim); font-size:12px; }
+
+  #apps { background:#000; padding:30px 24px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:22px 12px; margin:26px 0; }
+  .app { background:none; border:0; text-align:center; font-size:13px; }
+  .app i { display:block; width:52px; height:52px; margin:0 auto 7px; border-radius:14px; background:var(--c); }
+
+  aside { width:300px; }
+  aside h1 { font-size:22px; margin:0 0 6px; }
+  aside p { color:#cabfac; margin:0 0 16px; }
+  .ctl { border-top:1px solid #524c44; padding:12px 0; }
+  .ctl label { display:flex; gap:10px; align-items:center; min-height:30px; }
+  .ctl input[type=range] { width:100%; accent-color:var(--green); }
+  .ctl input[type=checkbox] { width:17px; height:17px; accent-color:var(--green); }
+  /* On the real phone: no frame, no test controls */
+  .real { display:block; padding:0; background:#000; overflow:hidden; }
+  .real aside { display:none; }
+  .real :focus { outline:none; }
+  .real { user-select:none; } .real input { user-select:text; }
+  .real .phone, .real .screen { width:100vw; height:100vh; padding:0; border-radius:0; }
+  .real .app i { border-radius:0; background:center/contain no-repeat var(--icon); }
+  .real #apps { overflow-y:auto; }
+  /* Keep buttons above the phone's Home bar (48px) even when it is showing; not needed over the keyboard. */
+  @media (min-height:560px) { .real #open, .real #cal { padding-bottom:64px; } .real #apps { padding-bottom:64px; } }
+  @media (prefers-reduced-motion:reduce) { #block,#open { transition:none; } }
+
+  /* iPhone */
+  html, .real { background:#000; height:100%; overscroll-behavior:none; -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent; }
+  .real { -webkit-user-select:none; } .real input { -webkit-user-select:text; font-size:16px; }
+  .real .phone, .real .screen { width:100%; height:var(--high, 100dvh); }
+  .real .phone { position:fixed; top:0; left:0; }
+  .real #open, .real #cal { padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 10px); }
+  .typing #open { padding-bottom:10px !important; } .typing #whoOpen { display:none; }
+  [data-batt] { display:none !important; }
+  #toCal, #toPlan { min-height:44px; } #toPlan { position:absolute; right:20px; bottom:calc(env(safe-area-inset-bottom) + 14px); }
+  #dayList { padding-bottom:60px; }
+  #setup { position:absolute; inset:0; z-index:5; background:#000; overflow-y:auto; padding:calc(env(safe-area-inset-top) + 40px) 24px 40px; }
+  #setup[hidden] { display:none; } #setup h1 { font-size:24px; margin:0 0 10px; } #setup p { color:#cabfac; }
+  #setup form { display:block; } #setup form > * { margin:0 0 14px; } #setup label { display:block; }
+  #setup input { width:100%; margin-top:6px; } #setupSay { color:#f08a7a; min-height:24px; }
+</style>
+</head>
+<body>
+<main class="phone"><div class="screen" id="screen">
+  <section class="view" id="dock" aria-label="Docked clock">
+    <div id="block">
+      <div class="info">
+        <button class="clockbtn" id="clock" aria-label="Clock. Hold to open your apps" style="margin:auto"><canvas id="clockCv" width="62" height="14" style="width:279px;height:63px"></canvas></button>
+        <div class="date" id="date"></div>
+        <div class="next" id="next"></div>
+        <div class="note" id="note"></div>
+      </div>
+      <button class="who" id="whoDock" aria-label="Talk to Nigel"><canvas id="cvDock" width="48" height="36" style="width:240px;height:180px"></canvas></button>
+      <div class="batt" data-batt></div>
+      <div class="ear" data-ear hidden>Say "Hey Nigel"</div>
+    </div>
+  </section>
+
+  <section class="view" id="open" aria-label="Planner" hidden>
+    <div class="top"><b id="smallTime"></b><span class="ear" data-ear hidden aria-label="Waiting for Hey Nigel"></span><button class="btn" id="toCal" type="button">Calendar</button><div class="batt" data-batt></div></div>
+    <button class="who" id="whoOpen" aria-label="Speak to Nigel"><canvas id="cvOpen" width="48" height="36" style="width:192px;height:144px"></canvas></button>
+    <div class="say" id="say" aria-live="polite"></div>
+    <div class="list" id="list"></div>
+    <form id="form">
+      <input id="text" autocomplete="off" aria-label="Tell Nigel something" placeholder="Dentist Tuesday at 3">
+      <button class="btn mic" type="button" id="mic">Speak</button>
+      <button class="btn">Add</button>
+    </form>
+  </section>
+
+  <section class="view" id="cal" aria-label="Calendar" hidden>
+    <div class="calTop">
+      <button class="who" id="whoCal" aria-label="Speak to Nigel"><canvas id="cvCal" width="48" height="36" style="width:96px;height:72px"></canvas></button>
+      <div class="calName"><button class="plainBtn" id="thisMonth"><canvas id="monthCv"></canvas></button>
+        <div class="turn"><button class="btn" id="prev" aria-label="Previous month">&lt;</button><canvas id="yearCv"></canvas><button class="btn" id="nextM" aria-label="Next month">&gt;</button></div></div>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="list" id="dayList"></div>
+    <button class="btn" id="toPlan" type="button">Planner</button>
+  </section>
+
+  <section class="view" id="apps" aria-label="Apps" hidden>
+    <div class="top"><b>Your phone</b><button class="btn" id="back">Back to desk</button></div>
+    <div class="grid" id="grid"></div>
+    <p style="color:var(--dim)">On the real phone, your normal apps and files are listed here.</p>
+  </section>
+  <section id="setup" aria-label="Set up Nigel" hidden>
+    <h1>Set up Nigel</h1>
+    <p>Enter the same key and web app link you used for the other phones. They are saved only on this iPhone.</p>
+    <form id="setupForm">
+      <label>Web app link<input id="setLink" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <label>Key<input id="setKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <div id="setupSay" role="status"></div>
+      <button class="btn">Connect</button>
+    </form>
+  </section>
+</div></main>
+
+<aside>
+  <h1>Nigel, desk secretary</h1>
+  <p>Tap Nigel to open the planner. Hold the clock to get to your apps. The planner goes back to the clock after 45 seconds.</p>
+  <div class="ctl"><label for="lvl">Battery: <span id="lvlTxt"></span></label><input type="range" id="lvl" min="1" max="100" value="76">
+    <label><input type="checkbox" id="plug"> Plugged in</label></div>
+  <div class="ctl"><label><input type="checkbox" id="fast"> Speed up screen movement</label>
+    <label><input type="checkbox" id="night"> Night mode</label>
+    <label><input type="checkbox" id="voice" checked> Nigel talks out loud</label></div>
+  <div class="ctl"><button class="btn" id="notif">Send a test notification</button></div>
+</aside>
+
+<script src="pocket.js"></script>
+<script>
+const PHONE = window.Phone || null; // set only inside the Android app
+if (PHONE) document.body.classList.add('real');
+const POCKET = !!(PHONE && PHONE.pocket); // the iPhone version: no docked clock, no battery
+const $ = id => document.getElementById(id);
+const DAY = 864e5, NAMES = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const midnight = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const fmt = t => new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+
+/* ---------- saved planner ---------- */
+let items;
+try { items = JSON.parse(PHONE ? PHONE.load() : localStorage.getItem('secretary-items')); } catch (e) {}
+if (!Array.isArray(items)) items = PHONE ? [] : null;
+if (!items) {
+  const at = (n,h) => { const d = addDays(midnight(new Date()), n); d.setHours(h); return d.getTime(); };
+  items = [ {id:1,title:'Sample: grade quizzes',day:at(0,0),time:null,done:false},
+            {id:2,title:'Sample: staff meeting',day:at(1,0),time:at(1,8),done:false} ];
+}
+const save = merged => { if (!merged) track(); if (PHONE) return PHONE.save(JSON.stringify(items)); try { localStorage.setItem('secretary-items', JSON.stringify(items)); } catch (e) {} };
+let notes = [];
+
+/* ---------- Google Calendar, both ways, through the user's own helper script (google-helper.gs) ---------- */
+/* Each planner item has a uid shared by every device, and "dirty" while Google has not been told about a change. */
+let mine = [], googleAt = 0, googleOk = true, googleOn = false, sent = null, syncAt = 0;
+const recall = (k, other) => { try { return JSON.parse(localStorage.getItem(k)) || other; } catch (e) { return other; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const print = i => JSON.stringify([i.title, i.day, i.time || null, !!i.done]);
+const prints = () => { const o = {}; items.forEach(i => { if (i.uid) o[i.uid] = print(i); }); return o; };
+let known = prints(), gone = recall('gone', []);
+const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const fromYmd = s => { const g = s.split('-'); return new Date(+g[0], g[1] - 1, +g[2]).getTime(); };
+/* Compares the planner with its last saved state to see what Google still needs to hear. */
+function track() {
+  items.forEach(i => { if (!i.uid) i.uid = 'n' + i.id.toString(36) + Math.random().toString(36).slice(2, 8); if (known[i.uid] !== print(i)) i.dirty = (i.dirty || 0) + 1; });
+  const now = prints(); Object.keys(known).forEach(u => { if (!now[u] && !gone.includes(u)) gone.push(u); });
+  known = now; if (!googleOn) gone = []; keep('gone', gone); syncAt = Math.min(syncAt, Date.now() + 1500);
+}
+function syncGoogle(now) {
+  if (!PHONE || !PHONE.hasGoogle) return;
+  googleOn = PHONE.hasGoogle(); if (!googleOn || sent || !now && Date.now() < syncAt) return;
+  if (items.some(i => !i.uid)) save(); // plans from before Google was connected
+  const old = addDays(midnight(new Date()), -13).getTime(), far = addDays(new Date(), 395).getTime();
+  items.forEach(i => { if (i.dirty && (i.day < old || i.day > far)) delete i.dirty; });
+  const put = items.filter(i => i.dirty).slice(0, 60), del = gone.slice(0, 40);
+  const cuts = cut.slice(0, 20); sent = {put:{}, del, cuts}; put.forEach(i => sent.put[i.uid] = i.dirty); syncAt = Date.now() + 180000;
+  const age = Date.now() - (wide ? wide.at : 0);
+  PHONE.syncGoogle(JSON.stringify({wide:age > (view === 'cal' ? 30000 : 3600000), changes:cuts.map(main => ({main})).concat(del.map(uid => ({uid, gone:true})), put.map(i => ({uid:i.uid, title:i.title, day:ymd(i.day), time:i.time || null, done:!!i.done})))}));
+}
+/* Every calendar in the Google list, for the month view. It is only shown, never announced. */
+let wide = recall('wide', null);
+function onGoogle(text) {
+  const was = sent; sent = null; googleOn = PHONE.hasGoogle(); if (!googleOn) { showMine([]); keep('mine', null); googleAt = 0; return render(); }
+  let r = null; try { r = text && JSON.parse(text); } catch (e) {}
+  if (!r || !r.events || !was) { googleOk = false; syncAt = Math.max(syncAt, Date.now() + 60000); return render(); }
+  items.forEach(i => { if (i.dirty && i.dirty === was.put[i.uid]) delete i.dirty; });
+  gone = gone.filter(u => !was.del.includes(u)); keep('gone', gone); cut = cut.filter(u => !was.cuts.includes(u)); keep('cut', cut);
+  // A different calendar (new, or remade after being deleted) gets every plan again, rather than emptying the planner.
+  if (recall('calendar', '') !== r.calendar) { items.forEach(i => { if (!i.dirty && !was.put[i.uid]) i.dirty = 1; }); keep('calendar', r.calendar); }
+  const seen = new Set(), from = fromYmd(r.from), to = fromYmd(r.to); let id = Math.max(Date.now(), ...items.map(i => i.id));
+  r.events.forEach(e => { seen.add(e.uid); if (gone.includes(e.uid)) return;
+    const time = e.time || null, day = time ? midnight(time).getTime() : fromYmd(e.day), i = items.find(x => x.uid === e.uid);
+    if (!i) items.push({title:e.title || 'Untitled', day, time, id:++id, uid:e.uid, done:e.done, fired:!!time && time <= Date.now()});
+    else if (!i.dirty) { if (i.time !== time) i.fired = !!time && time <= Date.now(); i.title = e.title || 'Untitled'; i.day = day; i.time = time; i.done = e.done; } });
+  items = items.filter(i => i.dirty || seen.has(i.uid) || i.day <= from || i.day >= to); // the rest were deleted in Google
+  known = prints();
+  if (items.some(i => i.dirty) || gone.length || cut.length) syncAt = Math.min(syncAt, Date.now() + 1500);
+  googleAt = Date.now(); googleOk = true; keep('mine', {at:googleAt, main:r.main}); showMine(r.main); save(true);
+  if (r.wide) { wide = Object.assign({at:Date.now()}, r.wide); keep('wide', wide); }
+  render();
+}
+/* Titles made from emails can have bits of web code in them. */
+const plain = s => s.replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/\s+/g, ' ').trim() || 'Busy';
+/* Events from the main Google calendar, whoever added them, get reminders and can be ticked off like Nigel's own.
+   Google is not changed, so "marks" remembers here what was announced or ticked. */
+let marks = recall('marks', {}), cut = recall('cut', []); // cut: deleted by touch here, Google not told yet
+/* Only the delete button calls this. Nothing spoken or typed may delete from the main calendar. */
+function cutEvent(i) { cut.push(i.ref); keep('cut', cut); mine = mine.filter(x => x.ref !== i.ref); if (wide) { wide.events = wide.events.filter(e => e.id !== i.ref); keep('wide', wide); } markMine(); syncAt = Math.min(syncAt, Date.now() + 1500); }
+function showMine(list) {
+  mine = [];
+  const put = (title, day, time, who, ref) => { const key = title + '|' + day + '|' + time + (who ? '|' + who : '');
+    if (!marks[key]) marks[key] = {day, fired:!!time && time <= Date.now(), done:false};
+    let id = 7; for (const ch of key) id = (id * 31 + ch.charCodeAt(0)) % 2147483647;
+    mine.push({title, day, time, who, ref, mine:true, id, key, done:marks[key].done, fired:marks[key].fired}); };
+  list.filter(e => !e.id || !cut.includes(e.id)).forEach(e => { const title = plain(e.title); if (e.time) put(title, midnight(e.time).getTime(), e.time, e.who, e.id);
+    else for (let k = 0; k < Math.min(e.days || 1, 60); k++) put(title, addDays(fromYmd(e.day), k).getTime(), null, e.who, e.id); });
+  markMine();
+}
+function markMine() {
+  const old = Date.now() - 3 * DAY; Object.keys(marks).forEach(k => { if (marks[k].day < old) delete marks[k]; });
+  mine.forEach(i => marks[i.key] = {day:i.day, fired:i.fired, done:i.done}); keep('marks', marks);
+  if (PHONE && PHONE.remind) PHONE.remind(JSON.stringify(google().filter(i => i.time).map(i => ({id:i.id, title:called(i), time:i.time, done:i.done}))));
+}
+const called = i => i.title + (i.who ? ' for ' + i.who : ''); // events from someone else's calendar say whose they are
+const keepItem = i => i.mine ? markMine() : save();
+const same = i => i.title + i.day + i.time;
+/* Anything in two places is shown, and announced, once. */
+const google = () => { const today = midnight(new Date()).getTime(), k = new Set(items.map(same)); return mine.filter(i => i.day >= today && !k.has(same(i)) && k.add(same(i))); };
+const others = () => { const g = google(), k = new Set(items.concat(g).map(same)); return school.filter(i => !k.has(same(i))).concat(g); };
+
+/* ---------- events found in email by the scan on the computer ---------- */
+/* Each event is added once. "mailed" remembers it, so one that was deleted here stays deleted. */
+let mailAt = recall('mailAt', 0), mailed = recall('mailed', []), mailWarned = recall('mailWarned', '');
+function onMail(text) {
+  let r = null; try { r = JSON.parse(text); } catch (e) {} if (!r || !Array.isArray(r.events)) return;
+  let id = Math.max(Date.now(), ...items.map(i => i.id)), n = 0;
+  r.events.slice(0, 200).forEach(e => {
+    if (!e || typeof e.uid !== 'string' || !e.title || !/^\d{4}-\d\d-\d\d$/.test(e.day) || mailed.includes(e.uid)) return;
+    const day = fromYmd(e.day), g = /^(\d\d):(\d\d)$/.exec(e.time || ''); let time = null;
+    if (g) { const d = new Date(day); d.setHours(+g[1], +g[2]); time = d.getTime(); }
+    mailed.push(e.uid); const title = plain(String(e.title)).slice(0, 200);
+    if (items.some(i => i.title === title && i.day === day && i.time === time)) return;
+    items.push({title, day, time, id:++id, uid:e.uid, done:false, fired:!!time && time <= Date.now()}); n++; });
+  mailed = mailed.slice(-3000); keep('mailed', mailed);
+  if (r.at > mailAt && r.at <= Date.now() + 6e5) { mailAt = r.at; keep('mailAt', mailAt); }
+  if (n) { save(); notes.unshift(n + (n > 1 ? ' new events' : ' new event') + ' from your email'); }
+  render();
+}
+/* Says so, once a day, when the email scan has stopped working. */
+function checkMail(d) {
+  if (!mailAt || Date.now() - mailAt < 28 * 36e5 || d.getHours() < 7 || d.getHours() >= 21 || mailWarned === ymd(d)) return;
+  mailWarned = ymd(d); keep('mailWarned', mailWarned); const since = dayName(mailAt);
+  notes.unshift('Email not checked since ' + since); render();
+  speak("I haven't been able to check your email since " + since + '. Outlook may need you to sign in on the computer.');
+}
+
+/* ---------- school calendar (published Outlook .ics, read-only) ---------- */
+let school = [], schoolAt = 0, schoolOk = true;
+const ZONES = {'eastern standard time':'America/New_York','us eastern standard time':'America/Indiana/Indianapolis','central standard time':'America/Chicago',
+  'mountain standard time':'America/Denver','us mountain standard time':'America/Phoenix','pacific standard time':'America/Los_Angeles',
+  'alaskan standard time':'America/Anchorage','hawaiian standard time':'Pacific/Honolulu','atlantic standard time':'America/Halifax',
+  'gmt standard time':'Europe/London','w. europe standard time':'Europe/Berlin','romance standard time':'Europe/Paris','utc':'UTC','gmt':'UTC'};
+const clocks = {};
+/* Turns a wall-clock time in a named time zone into a real moment. Unknown zones use the phone's own. */
+function moment(n, h, mi, zone) {
+  if (zone === 'Z') return n * DAY + (h * 60 + mi) * 6e4;
+  const d = new Date(n * DAY), y = d.getUTCFullYear(), mo = d.getUTCMonth(), da = d.getUTCDate();
+  const name = zone && (ZONES[zone.toLowerCase()] || zone);
+  if (name && !(name in clocks)) { try { clocks[name] = new Intl.DateTimeFormat('en-US', {timeZone:name, hour12:false, year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric'}); } catch (e) { clocks[name] = null; } }
+  if (!name || !clocks[name]) return new Date(y, mo, da, h, mi).getTime();
+  const want = Date.UTC(y, mo, da, h, mi); let t = want;
+  for (let k = 0; k < 2; k++) { const p = {}; clocks[name].formatToParts(new Date(t)).forEach(x => p[x.type] = +x.value);
+    t += want - Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute); }
+  return t;
+}
+/* Reads "20261215T150000Z" or "20261215" into a day number and a clock time. */
+function stamp(v, zone) {
+  const g = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z?))?/.exec(v || ''); if (!g) return null;
+  return {n:Date.UTC(g[1], g[2] - 1, g[3]) / DAY, allDay:g[4] === undefined, h:+(g[4] || 0), mi:+(g[5] || 0), zone:g[6] ? 'Z' : zone};
+}
+const when = s => s.allDay ? null : moment(s.n, s.h, s.mi, s.zone);
+const DOW = {SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6}, dow = n => (n + 4) % 7;
+
+/* Day numbers on which a repeating event happens, up to "last". */
+function repeats(rule, s, last) {
+  const r = {}; rule.split(';').forEach(p => { const [k,v] = p.split('='); r[k] = v; });
+  const every = +(r.INTERVAL || 1), by = (r.BYDAY || '').split(',').filter(Boolean).map(x => ({nth:parseInt(x) || 0, d:DOW[x.slice(-2)]}));
+  const days = by.map(b => b.d), dates = (r.BYMONTHDAY || '').split(',').filter(Boolean).map(Number), pos = (r.BYSETPOS || '').split(',').filter(Boolean).map(Number);
+  const first = new Date(s.n * DAY), y0 = first.getUTCFullYear(), m0 = first.getUTCMonth(), wk = DOW[r.WKST || 'MO'];
+  const week = n => Math.floor((n + 4 - wk) / 7), until = stamp(r.UNTIL), max = +(r.COUNT || 1e9), out = [];
+  const inMonth = (n, d) => { // chosen day within the month
+    const dim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(), dd = d.getUTCDate();
+    if (dates.length) return dates.some(x => x === dd || x < 0 && dim + x + 1 === dd);
+    if (!by.length) return dd === first.getUTCDate();
+    const list = sel => { const l = []; for (let x = 1; x <= dim; x++) if (sel.includes(dow(n - dd + x))) l.push(x); return l; };
+    const at = (l, k) => l[k > 0 ? k - 1 : l.length + k];
+    if (pos.length) { const l = list(days); return pos.some(k => at(l, k) === dd); }
+    return by.some(b => b.nth ? at(list([b.d]), b.nth) === dd : b.d === dow(n));
+  };
+  for (let n = s.n, c = 0; n <= last && c < max; n++) {
+    const d = new Date(n * DAY), mo = d.getUTCMonth(), y = d.getUTCFullYear(); let hit = false;
+    if (r.FREQ === 'DAILY') hit = (n - s.n) % every === 0 && (!days.length || days.includes(dow(n)));
+    else if (r.FREQ === 'WEEKLY') hit = (week(n) - week(s.n)) % every === 0 && (days.length ? days.includes(dow(n)) : dow(n) === dow(s.n));
+    else if (r.FREQ === 'MONTHLY') hit = ((y - y0) * 12 + mo - m0) % every === 0 && inMonth(n, d);
+    else if (r.FREQ === 'YEARLY') hit = (y - y0) % every === 0 && mo === (r.BYMONTH ? r.BYMONTH - 1 : m0) && inMonth(n, d);
+    if (!hit) continue;
+    if (until && (until.allDay || s.allDay ? n > until.n : moment(n, s.h, s.mi, s.zone) > when(until))) break;
+    c++; out.push(n);
+  }
+  return out;
+}
+/* Events from "back" days ago through the next "ahead" days. */
+function readCalendar(text, ahead = 14, back = 0) {
+  const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY, last = today + ahead;
+  const local = n => { const d = new Date(n * DAY); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime(); };
+  const events = []; let e = null, inner = 0;
+  text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/).forEach(line => {
+    if (line === 'BEGIN:VEVENT') { e = {ex:[]}; inner = 0; return; }
+    if (!e) return;
+    if (line === 'END:VEVENT') { events.push(e); e = null; return; }
+    if (line.startsWith('BEGIN:')) { inner++; return; }
+    if (line.startsWith('END:')) { inner--; return; }
+    if (inner) return;
+    const g = /^([A-Z-]+)((?:;[^=:;]+=(?:"[^"]*"|[^:;]*))*):(.*)$/.exec(line); if (!g) return;
+    const z = /;TZID="?([^":;]+)"?/.exec(g[2]), zone = z && z[1];
+    if (g[1] === 'DTSTART') e.s = stamp(g[3], zone);
+    else if (g[1] === 'DTEND') e.e = stamp(g[3], zone);
+    else if (g[1] === 'RECURRENCE-ID') e.rid = stamp(g[3], zone);
+    else if (g[1] === 'EXDATE') g[3].split(',').forEach(v => e.ex.push(stamp(v, zone)));
+    else if (['UID','SUMMARY','RRULE','STATUS'].includes(g[1])) e[g[1]] = g[3];
+  });
+  const key = s => s.allDay ? 'd' + s.n : 't' + when(s), moved = {};
+  events.forEach(x => { if (x.rid) (moved[x.UID] = moved[x.UID] || new Set()).add(key(x.rid)); });
+  const out = [], seen = new Set();
+  const add = (x, n) => {
+    const title = (x.SUMMARY || 'Busy').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim() || 'Busy';
+    if (x.STATUS === 'CANCELLED' || /^cancell?ed:/i.test(title)) return;
+    const put = (day, time) => { const k = title + day + time; if (day < local(today - back) || day > local(last) || seen.has(k)) return; seen.add(k); out.push({title, day, time, school:true}); };
+    if (x.s.allDay) { const len = Math.max(1, Math.min(60, x.e ? x.e.n - x.s.n : 1)); for (let k = 0; k < len; k++) put(local(n + k), null); }
+    else { const t = moment(n, x.s.h, x.s.mi, x.s.zone); put(midnight(t).getTime(), t); }
+  };
+  events.forEach(x => {
+    if (!x.s) return;
+    if (!x.RRULE || x.rid) { add(x, x.s.n); return; }
+    const skip = new Set(x.ex.filter(Boolean).map(key)), over = moved[x.UID] || new Set();
+    repeats(x.RRULE, x.s, last + 1).forEach(n => { if (n < today - back - 61) return; const k = key(Object.assign({}, x.s, {n})); if (!skip.has(k) && !over.has(k)) add(x, n); });
+  });
+  return out;
+}
+function onCalendar(text, at, ok) {
+  schoolText = text; schoolAt = at; schoolOk = ok; schoolDay = new Date().getDate();
+  try { school = text ? readCalendar(text) : []; } catch (e) { school = []; schoolOk = false; }
+  render();
+}
+let schoolText = '', schoolDay = 0;
+
+/* ---------- month view ---------- */
+/* Letters for pixel writing, 3 wide and 5 high, like the clock's numbers. */
+const ABC = {A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',
+  L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',Y:'101101010010010'};
+function pixels(c, str, x, y, px, color) { c.fillStyle = color;
+  for (const ch of str) { [...(ABC[ch] || DIG[ch] || '')].forEach((b, k) => { if (b === '1') c.fillRect(x + k % 3 * px, y + Math.floor(k / 3) * px, px, px); }); x += 4 * px; } }
+const MONTHS = 'JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER'.split(' ');
+let month = 0, picked = 0, wideSchool = [], wideKey = ''; // month: how many months from this one
+/* Google's darker calendar colors are hard to see on black. */
+function bright(hex) { const g = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''); if (!g) return '#8fc7e8';
+  const v = [1,2,3].map(k => parseInt(g[k], 16)), l = (v[0] * .3 + v[1] * .59 + v[2] * .11) / 255, m = l < .6 ? (.6 - l) / (1 - l) : 0;
+  return 'rgb(' + v.map(n => Math.round(n + (255 - n) * m)).join(',') + ')'; }
+/* All events by day. The same thing in two calendars is listed once. */
+function allDays() {
+  const key = schoolAt + '|' + schoolText.length + '|' + new Date().getDate();
+  if (key !== wideKey) { wideKey = key; try { wideSchool = schoolText ? readCalendar(schoolText, 215, 62) : []; } catch (e) { wideSchool = school; } }
+  const days = {}, had = new Set(), put = i => { const k = same(i); if (had.has(k)) return; had.add(k); (days[i.day] = days[i.day] || []).push(i); };
+  items.forEach(i => put({title:i.title, day:i.day, time:i.time || null, from:'Nigel', color:'#7bc48f', item:i, done:i.done}));
+  if (wide) wide.events.filter(e => !e.id || !cut.includes(e.id)).forEach(e => { const c = wide.calendars[e.cal] || {}, base = {title:plain(e.title), from:c.name, color:bright(c.color), ref:e.id};
+    if (e.time) put(Object.assign({day:midnight(e.time).getTime(), time:e.time}, base));
+    else for (let k = 0; k < Math.min(e.days || 1, 120); k++) put(Object.assign({day:addDays(fromYmd(e.day), k).getTime(), time:null}, base)); });
+  else mine.forEach(i => put({title:i.title, day:i.day, time:i.time, from:i.who || 'Google', color:'#8fc7e8', ref:i.who ? null : i.ref}));
+  wideSchool.forEach(i => put({title:i.title, day:i.day, time:i.time, from:'School', color:'#e8c15a'}));
+  Object.keys(days).forEach(d => days[d].sort((a, b) => (a.time || 0) - (b.time || 0)));
+  return days;
+}
+function drawCal() {
+  const now = new Date(), today = midnight(now).getTime(), first = new Date(now.getFullYear(), now.getMonth() + month, 1), days = allDays(), G = $('days');
+  const size = (cv, w, h, s) => { cv.width = w; cv.height = h; cv.style.width = w * s + 'px'; cv.style.height = h * s + 'px'; return cv.getContext('2d'); };
+  const name = MONTHS[first.getMonth()], year = String(first.getFullYear());
+  pixels(size($('monthCv'), name.length * 4 - 1, 5, 5), name, 0, 0, 1, '#f3e6cf'); pixels(size($('yearCv'), 15, 5, 3), year, 0, 0, 1, '#9c917f');
+  $('monthCv').parentNode.setAttribute('aria-label', name + ' ' + year + '. Go to today');
+  $('prev').disabled = month <= -1; $('nextM').disabled = month >= 6;
+  G.textContent = '';
+  [...'SMTWTFS'].forEach(ch => { const cv = document.createElement('canvas'); pixels(size(cv, 3, 5, 2), ch, 0, 0, 1, '#9c917f'); cv.className = 'wd'; G.append(cv); });
+  for (let k = 0; k < first.getDay(); k++) G.append(document.createElement('span'));
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= count; n++) {
+    const day = new Date(first.getFullYear(), first.getMonth(), n).getTime(), list = days[day] || [], b = document.createElement('button'), cv = document.createElement('canvas'), c = size(cv, 22, 20, 2);
+    const isNow = day === today, txt = String(n), w = txt.length * 8 - 2;
+    if (isNow) { c.fillStyle = '#e8705f'; c.fillRect(1, 0, 20, 14); }
+    pixels(c, txt, Math.floor((22 - w) / 2), 2, 2, isNow ? '#000' : day < today ? '#6b6254' : '#f3e6cf');
+    const dots = [...new Set(list.filter(i => !i.done).map(i => i.color))].slice(0, 4);
+    dots.forEach((k, x) => { c.fillStyle = k; c.fillRect(Math.floor((22 - dots.length * 4 + 1) / 2) + x * 4, 15, 3, 3); });
+    b.className = 'day' + (day === picked ? ' on' : ''); b.setAttribute('aria-label', dayName(day) + ', ' + list.length + (list.length === 1 ? ' event' : ' events'));
+    b.onclick = () => { picked = day; drawCal(); }; b.append(cv); G.append(b);
+  }
+  const L = $('dayList'); L.textContent = ''; const t = document.createElement('h2'), d = dayName(picked); t.textContent = d[0].toUpperCase() + d.slice(1); L.append(t);
+  (days[picked] || []).forEach(i => { const r = document.createElement('div'), f = document.createElement('div'), s = document.createElement('i'), m = document.createElement('div'), a = document.createElement('span'), b = document.createElement('small');
+    r.className = 'row' + (i.done ? ' done' : ''); f.className = 'fixed'; s.className = 'sq'; s.style.background = i.color; a.textContent = i.title; b.textContent = i.from; m.append(a, b); f.append(s, m);
+    const e = document.createElement('time'); e.textContent = i.time ? fmt(i.time) : 'All day'; if (i.time || !i.item) f.append(e);
+    r.append(f); if (i.item) r.append(del('Delete ' + i.title, () => { items = items.filter(x => x !== i.item); save(); render(); })); else if (i.ref) r.append(cutButton(i));
+    L.append(r); });
+  if (!days[picked]) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'Nothing on this day.'; L.append(p); }
+  if (!googleOk || !schoolOk) { const p = document.createElement('div'); p.className = 'stamp'; p.textContent = "Some calendars couldn't update. Showing the last copy."; L.append(p); }
+}
+function turn(n) { const m = Math.max(-1, Math.min(6, month + n)); if (m === month) return; month = m; const d = new Date(); picked = m ? new Date(d.getFullYear(), d.getMonth() + m, 1).getTime() : midnight(d).getTime(); drawCal(); }
+
+/* ---------- understanding phrases ---------- */
+/* Speech may arrive as "in two minutes" or "at three thirty"; the planner reads digits. */
+const ONES = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = {twenty:20, thirty:30, forty:40, fifty:50};
+function digits(s) {
+  const val = w => w.toLowerCase().split(/[- ]/).reduce((n, x) => n + (TENS[x] || ONES.indexOf(x) + 1), 0);
+  const unit = ONES.slice(0, 9).join('|'), num = `(?:(?:${Object.keys(TENS).join('|')})(?:[- ](?:${unit}))?|${ONES.slice().reverse().join('|')})`;
+  const hour = ONES.slice(0, 12).reverse().join('|'), mins = `(?: (?:oh (${unit})|(${num})))?`;
+  const clock = (h, oh, m) => val(h) + (oh ? ':0' + val(oh) : m ? ':' + String(val(m)).padStart(2, '0') : '');
+  return s.replace(/\bto-(day|night|morrow)\b/gi, 'to$1').replace(/ o'?clock\b/gi, '').replace(/\b(\d{1,2})\.(\d\d)(?= ?[ap]\.?m\b)/gi, '$1:$2')
+    .replace(new RegExp(`\\bin (${num})(?= (?:min|hour))`, 'gi'), (a, n) => 'in ' + val(n))
+    .replace(new RegExp(`\\b(${hour})${mins}(?= ?[ap]\\.?m\\b)`, 'gi'), (a, h, oh, m) => clock(h, oh, m))
+    .replace(new RegExp(`\\b(at|by) (${hour})${mins}\\b`, 'gi'), (a, p, h, oh, m) => p + ' ' + clock(h, oh, m));
+}
+function parse(raw) {
+  let s = ' ' + raw.trim().replace(/[.!]+$/,'') + ' ', now = new Date(), day = null, h = null, m = 0, exact = null, g;
+  const cut = re => { const r = s.match(re); if (r) s = s.replace(re,' '); return r; };
+  if (g = cut(/\bin (\d+|an?|half an) (minutes?|mins?|hours?)\b/i)) {
+    const n = /half/i.test(g[1]) ? .5 : /^an?$/i.test(g[1]) ? 1 : +g[1];
+    exact = new Date(now.getTime() + n * (/^h/i.test(g[2]) ? 36e5 : 6e4));
+  }
+  if (cut(/\btonight\b/i)) { day = midnight(now); h = 19; }
+  if (cut(/\btoday\b/i)) day = midnight(now);
+  if (cut(/\b(?:by )?tomorrow\b/i)) day = addDays(midnight(now),1);
+  if (g = cut(/\b(?:on |by |this |next )*(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i))
+    day = addDays(midnight(now), ((NAMES.indexOf(g[1].toLowerCase()) - now.getDay() + 7) % 7) || 7);
+  if (cut(/\b(?:at )?noon\b/i)) h = 12;
+  else if (g = cut(/\b(?:at |by |@ ?)?(\d{1,2})(?::(\d{2}))? ?([ap])\.?m\b\.?/i) || cut(/(?:\bat |\bby |@ ?)(\d{1,2})(?::(\d{2}))?(?=\s)/i)) {
+    const n = +g[1], mm = +(g[2] || 0), ap = (g[3] || '').toLowerCase();
+    if (n < 24 && mm < 60) { m = mm;
+      if (ap) h = n % 12 + (ap === 'p' ? 12 : 0);
+      else h = (n >= 1 && n <= 6) || (h === 19 && n < 12) ? n + 12 : n; }
+  }
+  for (const w of [/\b(in the )?(morning|afternoon|evening)\b/i]) if (g = cut(w)) if (h === null) h = {morning:9,afternoon:14,evening:18}[g[2].toLowerCase()];
+  let title = s.replace(/\s+/g,' ').trim(), before;
+  const lead = /^(?:[ ,]+|(?:hey|hi|nigel|ok|okay|so|um|uh|please|and|also|then|plus|can you|could you|don't forget(?: to| about)?|remember(?: to)?|remind me(?: to| about)?|add|schedule|i(?:'ve| have)? (?:also )?(?:got to|gotta|need to|have to|want to|should|must|have an?|have|got an?|need an?)|i'll)(?= |$))/i;
+  do { before = title; title = title.replace(lead,'').trim(); } while (title !== before);
+  title = title.replace(/[ ,]+$/,'').replace(/ (?:and|then)$/i,'');
+  if (!title) return null;
+  title = title[0].toUpperCase() + title.slice(1);
+  if (exact) return {title, day:midnight(exact).getTime(), time:exact.getTime()};
+  const given = !!day; day = day || midnight(now);
+  let time = null;
+  if (h !== null) { time = new Date(day); time.setHours(h,m,0,0);
+    if (time <= now && !given) { time = addDays(time,1); day = midnight(time); } }
+  return {title, day:day.getTime(), time:time && time.getTime()};
+}
+/* One breath can hold several plans: split on "then", "also", "and I need to", or "and" between two dated plans. */
+const CUE = "(?:please |can you |could you )?(?:remind me|don't forget|remember to|i(?:'ve| have)? (?:also )?(?:need|have|got|gotta|want|should|must)\\b|i'll )";
+const WHEN = /\b(today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|noon|morning|afternoon|evening|(?:at|by) \d|\d{1,2}(:\d\d)? ?[ap]\.?m|in (\d+|an?|half an) (min|hour))/i;
+function splitPlans(raw) {
+  const out = [];
+  raw.replace(/\s+/g,' ').replace(/’/g,"'")
+    .split(new RegExp(`[,;]? (?:and then|then|and also|plus)[, ]+|[,;] ?also |[,;.]? ?\\band (?=${CUE})|[,;.] ?(?=${CUE})|(?<=day|tonight|tomorrow|today|noon|[ap]\\.?m\\.?|at \\d{1,2}) (?=${CUE})`, 'i'))
+    .forEach(part => {
+      let cur = null;
+      part.split(/( and |, )/i).forEach((bit, k, all) => {
+        if (k % 2) return;
+        if (cur !== null && WHEN.test(cur) && WHEN.test(bit) && parse(cur) && parse(bit)) { out.push(cur); cur = bit; }
+        else cur = cur === null ? bit : cur + all[k-1] + bit;
+      });
+      if (cur) out.push(cur);
+    });
+  return out.map(parse).filter(Boolean);
+}
+const dayName = t => { const n = Math.round((midnight(t) - midnight(new Date())) / DAY);
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : new Date(t).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'}); };
+const sorted = () => [...items, ...others()].sort((a,b) => a.day - b.day || (a.time || a.day + DAY) - (b.time || b.day + DAY));
+const join = a => a.length < 2 ? a.join('') : a.slice(0,-1).join(', ') + ' and ' + a[a.length-1];
+
+function handle(raw) {
+  raw = raw.trim().replace(/^((hey|hi|ok|okay)[, ]+)?nigel\b[, ]*/i,''); const t = raw.toLowerCase(); if (!t) return speak('Yes?');
+  if (PHONE && /^(disconnect|remove|forget|unlink) (from )?(my |the )?google( calendar)?[.!]?$/.test(t)) { PHONE.forgetGoogle(); googleOn = false; wide = null; keep('wide', null); cut = []; keep('cut', cut); showMine([]); keep('mine', null); googleAt = 0; gone = []; keep('gone', gone); render(); return speak('Google Calendar is disconnected.'); }
+  if (PHONE && /^(disconnect|remove|forget|unlink) (my |the )?(school |outlook )?calendar[.!]?$/.test(t)) { PHONE.forgetCalendar(); return speak('Your school calendar is disconnected.'); }
+  if (PHONE && /^(refresh|update|check|sync) (my |the )?(school |outlook |google )?calendars?[.!]?$/.test(t)) { PHONE.refreshCalendar(); syncGoogle(true); return speak(googleOn ? 'Checking your calendars.' : 'Checking your school calendar.'); }
+  if (PHONE && /^(stop|don't|do not|quit|turn off|start|turn on|resume)\b.*\b(listen\w*|wait\w*|hey nigel)\b/.test(t) && /name|hey nigel/.test(t)) {
+    wakeOn = /^(start|turn on|resume)/.test(t); localStorage.setItem('wake', wakeOn ? 'on' : 'off');
+    return speak(wakeOn ? 'Okay. Say "Hey Nigel" whenever I am charging.' : 'Okay, I stopped listening for my name. Press Speak when you need me.'); }
+  if (/^(show|open|see|pull up)( me)?( my| the| your)? calendar[.!]?$/.test(t)) { go('cal'); return speak('Here is your calendar.'); }
+  if (/battery/.test(t) && !POCKET) return speak(`The battery is at ${batt.level} percent${batt.plug ? ' and charging' : ''}.`);
+  if (/^(what|anything|do i have|show|read)/.test(t)) {
+    if (/next/.test(t)) { const n = nextItem(); return speak(n ? `Next is ${called(n)}, ${dayName(n.time)} at ${fmt(n.time)}.` : 'Nothing with a time is coming up.'); }
+    const wd = t.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/), now = new Date();
+    const off = /tomorrow/.test(t) ? 1 : wd ? (NAMES.indexOf(wd[1]) - now.getDay() + 7) % 7 : 0;
+    const d = midnight(addDays(now, off)).getTime(), w = off === 0 ? 'Today' : off === 1 ? 'Tomorrow' : wd[1][0].toUpperCase() + wd[1].slice(1);
+    const l = sorted().filter(i => !i.done && i.day === d);
+    return speak(l.length ? `${w} you have ${join(l.map(i => called(i) + (i.time ? ' at ' + fmt(i.time) : '')))}.` : `${w} is clear.`);
+  }
+  let g = t.match(/^(?:i(?:'m| am) )?(?:done with|finished|cross off|check off) (?:the )?(.+?)[.!]?$/);
+  if (g) { const i = [...items, ...google()].find(i => !i.done && i.title.toLowerCase().includes(g[1]));
+    if (!i) return speak(`I couldn't find "${g[1]}" on your list.`);
+    i.done = true; keepItem(i); render(); return speak(`Crossed off ${i.title}.`); }
+  if (/^(please )?(delete|remove|erase|cancel|get rid of)\b/.test(t)) return speak('I only delete things by touch. Tap the X next to it in the planner.');
+  const added = splitPlans(raw);
+  if (!added.length) return speak('What should I add?');
+  added.forEach((a,k) => items.push({...a, id:Date.now() + k, done:false, fired:!!a.time && a.time <= Date.now()}));
+  save(); render();
+  speak('Got it. ' + added.map(a => `${a.title}, ${dayName(a.day)}${a.time ? ' at ' + fmt(a.time) : ''}.`).join(' '));
+}
+
+/* ---------- speaking and listening ---------- */
+let mood = 'idle', moodUntil = 0, listening = false;
+let talkId = 0, player = null;
+function onSpoken(id) { if (id === talkId) moodUntil = 0; }
+let thinking = 0; // set after Stop, while the words are worked out
+/* Waiting for "Hey Nigel": only while charging, and not while he talks or other apps are listed. */
+let wakeOn = !PHONE || localStorage.getItem('wake') !== 'off', attending = false, attendAfter = 0, woken = false;
+const ASKING = /\b(?:remind me|remember to|don't forget|schedule (?:a|an|my|the)\b|put .{1,60}\bon my (?:calendar|schedule|list)|what(?:'s| is) (?:on|next|my|today|tomorrow)|what do (?:i|you) have|do i have|anything (?:on|today|tomorrow)|cross off|check off|i(?:'m| am) (?:done|finished) with|i (?:need|have|want) to\b|how'?s your battery|stop listening|start listening)/i;
+/* The request that follows his name. Misheard names are fine if it is plainly a request; null means it was not for him. */
+function request(text) {
+  const g = text.match(MYNAME); if (g && g.index < 40) return text.slice(g.index + g[0].length).replace(/^[\s,.!?]+/, '');
+  const a = text.match(ASKING); return a ? text.slice(a.index) : null;
+}
+const MYNAME = /\bn(?:i|y|ai)\w{0,2}[gj]\w{0,2}l\w*/i;
+function attend() {
+  if (!PHONE) return;
+  const want = wakeOn && batt.plug && !listening && Date.now() >= moodUntil && view !== 'apps';
+  if (want !== attending && !(want && Date.now() < attendAfter)) {
+    const ok = PHONE.attend(want); attending = want && ok; if (want && !ok) attendAfter = Date.now() + 3000; }
+  document.querySelectorAll('[data-ear]').forEach(e => e.hidden = !attending);
+}
+function onAttendFailed() { attending = false; attendAfter = Date.now() + 10000; }
+function onWake() { attending = false; woken = true; listening = true; if (view !== 'open') go('open'); touched = Date.now(); moodUntil = 0; micLabel(); $('say').textContent = "I'm listening."; }
+document.addEventListener('visibilitychange', () => { attending = false; if (document.hidden && listening) { listening = woken = false; micLabel(); } });
+function onHeard(text, problem) { const called = woken; // what he hears is shown only when it was not understood
+  woken = listening = false; clearTimeout(thinking); thinking = 0; touched = Date.now(); micLabel();
+  if (called) { // his name must be in the words too, so chatter that only sounded like it is dropped
+    if (text === '') return speak('Sorry, I missed that. Try again?');
+    if (!text) { $('say').textContent = problem; return; }
+    const said = text; text = request(digits(text));
+    if (text === null) { speak('Sorry, I missed that.'); $('say').textContent = `Sorry, I missed that. I heard: "${said}"`; return; }
+    if (!text) return listen();
+  }
+  if (text) handle(digits(text)); else $('say').textContent = problem; }
+/* Nobody spoke after his name. Unless the request came along with it, let it go without a word. */
+function onMaybe(text) { onHeard(request(digits(text)) ? text : null, "I didn't catch that. Try again?"); }
+function onRetry(msg) { clearTimeout(thinking); thinking = 0; if (listening) { micLabel(); $('say').textContent = msg; } }
+function micLabel() { $('mic').classList.toggle('on', listening); $('mic').textContent = thinking ? 'Wait' : listening ? 'Stop' : 'Speak'; }
+function hush() { talkId++; if (PHONE) return PHONE.hush(); if (player) { player.pause(); player = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+const aloud = s => s.replace(/:00(?= [AP]M)/g,'').replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m =>
+  ({Jan:'January',Feb:'February',Mar:'March',Apr:'April',Jun:'June',Jul:'July',Aug:'August',Sep:'September',Oct:'October',Nov:'November',Dec:'December'})[m]);
+async function speak(msg) {
+  $('say').textContent = msg; hush(); const id = talkId;
+  const move = ms => { mood = 'talk'; moodUntil = Date.now() + ms; };
+  if (!$('voice').checked) return move(Math.max(1500, msg.length * 60));
+  if (PHONE) return move(PHONE.speak(aloud(msg), id) ? 30000 : Math.max(1500, msg.length * 60));
+  try {
+    const r = await fetch('/say', {method:'POST', body:aloud(msg)}); if (!r.ok) throw 0;
+    const url = URL.createObjectURL(await r.blob()); if (id !== talkId) return URL.revokeObjectURL(url);
+    player = new Audio(url); player.onended = () => { URL.revokeObjectURL(url); if (id === talkId) moodUntil = 0; };
+    await player.play(); move((player.duration || msg.length * .07) * 1000);
+  } catch (e) { if (id !== talkId) return; move(Math.max(1500, msg.length * 60));
+    if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(msg)); }
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+function listen() {
+  if (PHONE) { if (thinking) return;
+    if (listening) { thinking = setTimeout(() => onHeard(null, "I didn't catch that. Try again?"), 8000); micLabel(); $('say').textContent = 'One moment.'; PHONE.stopListening(); return; }
+    listening = true; micLabel(); hush(); moodUntil = 0; $('say').textContent = "I'm listening."; PHONE.listen(); return; }
+  if (listening) { rec.stop(); return; }
+  if (!SR) { $('say').textContent = "Voice isn't available in this preview. Type to me instead."; $('text').focus(); return; }
+  hush();
+  rec = new SR(); rec.lang = 'en-US'; let heard = false, failed = false;
+  rec.onresult = e => { heard = true; const t = e.results[0][0].transcript; $('text').value = ''; handle(t); };
+  rec.onerror = () => { failed = true; $('say').textContent = "I can't hear you in this preview. Type to me instead."; };
+  rec.onend = () => { listening = false; $('mic').classList.remove('on'); $('mic').textContent = 'Speak'; if (!heard && !failed) $('say').textContent = "I didn't catch that. Try again?"; };
+  try { rec.start(); listening = true; $('mic').classList.add('on'); $('mic').textContent = 'Stop'; $('say').textContent = "I'm listening."; }
+  catch (e) { $('say').textContent = 'The microphone did not start. Type to me instead.'; }
+}
+
+/* ---------- screens ---------- */
+let view = 'dock', touched = Date.now();
+const nigelOn = () => $(view === 'dock' ? 'cvDock' : view === 'cal' ? 'cvCal' : 'cvOpen');
+/* At night only the clock screen is dim. Opening anything brings back normal brightness. */
+const dim = () => { if (PHONE) PHONE.night($('night').checked && view === 'dock'); };
+function go(v) { if (POCKET && v === 'dock') v = 'open'; view = v; dim(); touched = Date.now(); ['dock','open','apps','cal'].forEach(x => $(x).hidden = x !== v);
+  if (v === 'apps' && PHONE) realApps();
+  if (v !== 'apps') drawWho(nigelOn(), reduce ? 10 : frame);
+  if (v === 'cal') { month = 0; picked = midnight(new Date()).getTime(); drawCal(); if (googleOn && (!wide || Date.now() - wide.at > 30000)) syncAt = 0; }
+  if (v === 'open') $('say').textContent = batt.level <= 20 && !batt.plug ? "I'm running low. Plug me in when you can." : 'Nigel here. What can I put on your schedule?'; }
+$('screen').addEventListener('pointerdown', () => touched = Date.now());
+$('screen').addEventListener('keydown', () => touched = Date.now());
+$('whoDock').onclick = () => go('open');
+$('whoOpen').onclick = $('mic').onclick = listen;
+$('back').onclick = () => go('dock');
+$('whoCal').onclick = () => { go('open'); if (!POCKET) listen(); };
+$('prev').onclick = () => turn(-1); $('nextM').onclick = () => turn(1); $('thisMonth').onclick = () => go('cal');
+$('date').onclick = () => go('cal');
+/* Swipe right for the month view, left to come back; up and down on the month to change it. */
+let from = null;
+$('screen').addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length === 1 && e.target.id !== 'text' ? {x:t.clientX, y:t.clientY, at:Date.now(), grid:$('days').contains(e.target)} : null; }, {passive:true});
+$('screen').addEventListener('touchmove', e => { const t = e.touches[0]; if (from && Math.abs(t.clientX - from.x) + Math.abs(t.clientY - from.y) > 20) clearTimeout(hold); }, {passive:true});
+$('screen').addEventListener('touchend', e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from.x, y = t.clientY - from.y, s = from; from = null; if (Date.now() - s.at > 900) return;
+  if (Math.abs(x) > 60 && Math.abs(x) > 1.8 * Math.abs(y)) { if (x > 0 && (view === 'dock' || view === 'open')) go('cal'); else if (x < 0 && view === 'cal') go('dock'); }
+  else if (view === 'cal' && s.grid && Math.abs(y) > 50 && Math.abs(y) > 1.8 * Math.abs(x)) turn(y < 0 ? 1 : -1); }, {passive:true});
+let hold; const clk = $('clock');
+clk.onpointerdown = () => hold = setTimeout(() => go('apps'), 400);
+clk.onpointerup = clk.onpointerleave = clk.onpointercancel = () => clearTimeout(hold);
+clk.oncontextmenu = e => e.preventDefault();
+clk.onkeydown = e => { if (e.key === 'Enter') go('apps'); };
+$('form').onsubmit = e => { e.preventDefault(); const v = $('text').value; $('text').value = ''; handle(v); };
+function realApps() { $('grid').textContent = ''; JSON.parse(PHONE.apps()).forEach(([n,pkg,icon]) => {
+  const b = document.createElement('button'); b.className = 'app'; b.style.setProperty('--icon', `url(${icon})`);
+  b.append(document.createElement('i'), n); b.onclick = () => PHONE.open(pkg); $('grid').append(b); }); }
+if (PHONE) $('grid').nextElementSibling.textContent = 'Nigel\'s voice: Piper "Northern English male", made from the OpenSLR 83 recordings, CC BY-SA 4.0. Hearing: Moonshine by Moonshine AI, MIT License. Wake phrase: icefall Zipformer trained on GigaSpeech, by the k2-fsa project. Speech engine: sherpa-onnx, Apache 2.0.';
+else [['Files','#c98f4a'],['Gallery','#b65d7c'],['Camera','#7a7f86'],['Phone','#5a9a6b'],['Messages','#5580a8'],['Browser','#a8604a'],['Music','#8a6bb0'],['Settings','#6d6a64'],['Play Store','#4f9691']]
+  .forEach(([n,c]) => { const b = document.createElement('button'); b.className = 'app'; b.style.setProperty('--c',c); b.append(document.createElement('i'), n); $('grid').append(b); });
+
+const nextItem = () => [...items, ...others()].filter(i => !i.done && i.time && i.time > Date.now()).sort((a,b) => a.time - b.time)[0];
+let sure = null;
+/* Deletes from the main Google calendar. The first tap asks, the second deletes. */
+function cutButton(i) {
+  const x = del('Delete ' + i.title + ' from Google Calendar', () => {
+    if (sure && sure.ref === i.ref && Date.now() < sure.until) { if (Date.now() < sure.from) return; sure = null; cutEvent(i); return render(); }
+    sure = {ref:i.ref, from:Date.now() + 400, until:Date.now() + 5000}; render(); setTimeout(() => { if (sure && Date.now() >= sure.until) { sure = null; render(); } }, 5100); });
+  if (sure && sure.ref === i.ref) { x.textContent = 'Delete?'; x.classList.add('sure'); }
+  return x;
+}
+function render() {
+  const L = $('list'); L.textContent = '';
+  const head = t => { const h = document.createElement('h2'); h.textContent = t; L.append(h); };
+  if (notes.length) { head('Notifications'); notes.forEach((n,k) => { const r = document.createElement('div'); r.className = 'row';
+    const s = document.createElement('span'); s.textContent = n; s.style.cssText = 'flex:1;padding:11px 0';
+    r.append(s, del('Dismiss ' + n, () => { notes.splice(k,1); if (PHONE && noteKeys[n]) PHONE.dismiss(noteKeys[n]); render(); })); L.append(r); }); }
+  let last = null; const today = midnight(new Date()).getTime();
+  sorted().filter(i => !(i.done && i.day < today)).forEach(i => {
+    const n = i.day < today ? 'Carried over' : dayName(i.day);
+    if (n !== last) { head(n[0].toUpperCase() + n.slice(1)); last = n; }
+    if (i.school) { const r = document.createElement('div'), f = document.createElement('div'), g = document.createElement('div'), s = document.createElement('span');
+      r.className = 'row'; f.className = 'fixed'; g.className = 'tag'; g.textContent = 'School'; s.textContent = i.title; f.append(g, s);
+      if (i.time) { const t = document.createElement('time'); t.textContent = fmt(i.time); f.append(t); }
+      r.append(f); L.append(r); return; }
+    const r = document.createElement('div'), l = document.createElement('label'), c = document.createElement('input'), s = document.createElement('span');
+    r.className = 'row' + (i.done ? ' done' : ''); c.type = 'checkbox'; c.checked = i.done; s.textContent = i.title;
+    c.onchange = () => { i.done = c.checked; keepItem(i); render(); }; l.append(c);
+    if (i.mine) { const g = document.createElement('div'); g.className = 'tag'; g.textContent = i.who || 'Google'; l.append(g); }
+    l.append(s);
+    if (i.time) { const t = document.createElement('time'); t.textContent = fmt(i.time); l.append(t); }
+    if (i.mine) { r.append(l);
+      if (i.ref && !i.who) r.append(cutButton(i));
+      L.append(r); return; }
+    r.append(l, del('Delete ' + i.title, () => { items = items.filter(x => x !== i); save(); render(); })); L.append(r);
+  });
+  if (schoolAt) { const p = document.createElement('div'); p.className = 'stamp'; const old = Date.now() - schoolAt > DAY;
+    p.textContent = (schoolOk ? 'School calendar updated ' : "Couldn't update the school calendar. Last updated ") + (old ? dayName(schoolAt) + ' ' : '') + fmt(schoolAt) + '.'; L.append(p); }
+  if (googleOn && (googleAt || !googleOk)) { const p = document.createElement('div'); p.className = 'stamp'; const day = googleAt && Date.now() - googleAt > DAY ? dayName(googleAt) + ' ' : '';
+    p.textContent = (googleOk ? 'Google Calendar updated ' : "Couldn't update Google Calendar. " + (googleAt ? 'Last updated ' : 'Trying again soon')) + (googleAt ? day + fmt(googleAt) : '') + '.'; L.append(p); }
+  if (!L.children.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'Nothing planned yet.'; L.append(p); }
+  if (view === 'cal') drawCal();
+  tick();
+}
+function del(label, fn) { const b = document.createElement('button'); b.className = 'x'; b.textContent = '×'; b.setAttribute('aria-label',label); b.onclick = fn; return b; }
+
+/* ---------- battery ---------- */
+const batt = {level:76, plug:false}; let warned = false;
+function battery() {
+  batt.level = +$('lvl').value; batt.plug = $('plug').checked; $('lvlTxt').textContent = batt.level + '%';
+  const low = batt.level <= 20 && !batt.plug;
+  document.querySelectorAll('[data-batt]').forEach(b => { b.className = 'batt' + (low ? ' low' : ''); b.textContent = '';
+    const c = document.createElement('div'), f = document.createElement('i'); c.className = 'cell'; f.style.width = batt.level + '%'; c.append(f);
+    b.append(c, batt.level + '%' + (batt.plug ? ' charging' : low ? ' plug me in' : '')); });
+  if (low && !warned) { warned = true; speak("I'm running low. Plug me in when you can."); }
+  if (!low) warned = false;
+}
+function onBattery(level, plugged) { $('lvl').value = level; $('plug').checked = plugged; battery(); }
+let seen = null;
+const noteKeys = {};
+function onNotes(list) { const fresh = seen && list.find(n => !seen.has(n[0])); seen = new Set(list.map(n => n[0])); list.forEach(n => noteKeys[n[1]] = n[0]);
+  notes = notes.filter(n => n.startsWith('Now: ')).concat(list.map(n => n[1])).slice(0,8); render();
+  if (fresh && !listening && !$('night').checked) speak('You have a new notification.'); }
+$('lvl').oninput = $('plug').onchange = battery;
+$('night').onchange = () => { dim(); $('screen').classList.toggle('night', $('night').checked); drawClock(); };
+$('notif').onclick = () => { notes.unshift('Sam: are we still on for Friday?'); notes = notes.slice(0,4); render(); speak('You have a new message from Sam.'); };
+
+/* ---------- pixel clock ---------- */
+const DIG = ['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
+function drawClock() {
+  const d = new Date(), c = $('clockCv').getContext('2d'); let h = d.getHours() % 12 || 12;
+  const str = h + ':' + String(d.getMinutes()).padStart(2,'0'), px = 2, w = [...str].reduce((a,ch) => a + (ch === ':' ? 2 : 6) + 3, -3);
+  c.clearRect(0,0,62,14); c.fillStyle = $('night').checked ? '#d96a4a' : '#f3e6cf'; let x = Math.floor((62 - w) / 2);
+  for (const ch of str) { if (ch === ':') { c.fillRect(x,4,2,2); c.fillRect(x,8,2,2); x += 5; continue; }
+    [...DIG[ch]].forEach((b,k) => { if (b === '1') c.fillRect(x + k % 3 * px, 2 + Math.floor(k / 3) * px, px, px); }); x += 9; }
+}
+function tick() {
+  const d = new Date(), late = d.getHours() >= 22 || d.getHours() < 6;
+  if (PHONE && $('night').checked !== late) { $('night').checked = late; $('night').onchange(); }
+  drawClock(); $('smallTime').textContent = fmt(d);
+  $('date').textContent = d.toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
+  const n = nextItem(), open = [...items, ...google()].filter(i => !i.done && !i.who && i.day <= midnight(d).getTime()).length;
+  $('note').textContent = notes[0] || '';
+  $('next').textContent = (n ? `${called(n)}, ${dayName(n.time) === 'today' ? '' : dayName(n.time) + ' '}${fmt(n.time)}` : open ? `${open} thing${open > 1 ? 's' : ''} to do today` : 'All clear');
+  if (schoolText && schoolDay !== d.getDate()) { onCalendar(schoolText, schoolAt, schoolOk); return; }
+  [...items, ...google()].filter(i => i.time && !i.done && !i.fired && i.time <= d.getTime()).forEach(i => { i.fired = true; keepItem(i); if (POCKET && d - i.time > 3e5) return; notes.unshift('Now: ' + called(i)); render(); speak('Time for ' + called(i) + '.'); });
+  checkMail(d);
+  if (!POCKET && (view === 'cal' || view === 'open' && !listening && !$('text').value) && Date.now() - touched > 45000) go('dock');
+}
+
+/* ---------- burn-in protection: everything lit keeps moving ---------- */
+let lastMove = 0;
+function drift() {
+  if (Date.now() - lastMove < ($('fast').checked ? 3500 : 60000)) return; lastMove = Date.now();
+  if (POCKET) return; const r = n => Math.round((Math.random() * 2 - 1) * n), b = $('block');
+  const room = Math.max(0, $('screen').clientHeight - b.offsetHeight);
+  b.style.transform = `translate(${r(26)}px, ${Math.round(24 + Math.random() * Math.max(0, room - 48)) - 140}px)`;
+  if (Math.random() < .35) b.classList.toggle('flip');
+  $('open').style.transform = $('cal').style.transform = `translate(${r(6)}px, ${r(6)}px)`;
+}
+
+/* ---------- the secretary ---------- */
+function drawWho(cv, f) {
+  const c = cv.getContext('2d'); c.clearRect(0,0,48,36);
+  const R = (x,y,w,h,k) => { c.fillStyle = k; c.fillRect(x,y,w,h); };
+  const low = batt.level <= 20 && !batt.plug;
+  let m = listening ? 'listen' : Date.now() < moodUntil ? mood : $('night').checked && view === 'dock' ? 'sleep' : 'idle';
+  const cyc = f % 160, sip = m === 'idle' && !low && cyc > 120 && cyc < 145, typing = m === 'idle' && !sip && !low;
+  const y = m === 'sleep' ? 3 + (f >> 3) % 2 : m === 'listen' ? -1 : typing && (f >> 4) % 2 ? 1 : 0;
+  const hair = '#7a4630', skin = '#f0bd94', coat = '#e8705f', cuff = '#b94f43';
+  // body
+  R(12,20,12,8,coat); R(16,20,4,5,'#f3e6cf'); R(17,21,2,3,'#3f7f78');
+  // head
+  R(14,5+y,9,1,hair); R(12,6+y,12,5,hair); R(12,9+y,1,4,hair); R(23,9+y,1,4,hair);
+  R(16,17+y,4,3,'#d89f78'); R(13,9+y,10,9,skin); R(13,9+y,10,1,hair); R(17,10+y,6,1,hair);
+  // headset
+  const hs = m === 'listen' ? '#b7ffc9' : '#7bc48f'; R(10,11+y,2,4,hs); R(11,15+y,1,2,hs); R(12,16+y,3,1,hs);
+  // face
+  const shut = m === 'sleep' || sip || cyc % 47 < 2, ink = '#2a1a14';
+  if (shut) { R(14,14+y,3,1,ink); R(19,14+y,3,1,ink); }
+  else { const look = typing ? 1 : 0; R(15+look,13+y,1,2,ink); R(20+look,13+y,1,2,ink); if (m === 'listen') { R(14,11+y,3,1,hair); R(19,11+y,3,1,hair); } }
+  if (m !== 'listen') { R(14,12+y,3,1,hair); R(19,12+y,3,1,hair); }
+  if (m === 'talk' && (f >> 1) % 2) R(17,16+y,2,2,'#8c3b33'); else if (low) { R(17,16+y,2,1,'#8c3b33'); R(16,17+y,1,1,'#8c3b33'); R(19,17+y,1,1,'#8c3b33'); } else if (m !== 'sleep') { R(17,16+y,2,1,'#8c3b33'); R(16,15+y,1,1,'#8c3b33'); R(19,15+y,1,1,'#8c3b33'); }
+  if (low) R(24,6+(f >> 2) % 4,1,2,'#8fc7e8');
+  // laptop
+  R(31,18,12,9,'#4b5157'); R(32,19,10,7,'#10241f');
+  if (m !== 'sleep') for (let k = 0; k < 3; k++) R(33,20+k*2,3+((k*5+(f >> 3))%6),1,'#4fa58f');
+  // desk
+  R(1,28,46,2,'#8a5a3c'); R(3,30,42,1,'#4a2f20'); R(4,31,2,5,'#4a2f20'); R(42,31,2,5,'#4a2f20'); R(29,27,15,1,'#6a7178');
+  // arms and mug
+  if (sip) { R(10,21,3,5,cuff); R(12,19,3,3,cuff); R(15,17+y,4,4,'#d8cdb8'); R(13,18+y,2,2,skin); }
+  else { R(10,21,3,6,cuff); R(11,26,3,2,skin); R(5,24,4,4,'#d8cdb8'); R(4,25,1,2,'#d8cdb8'); if (m !== 'sleep') R(6+(f >> 3)%2,21-(f >> 3)%2,1,2,'#6e675c'); }
+  R(23,21,3,5,cuff); const tap = typing && f % 2 ? 1 : 0; R(25,25,3,2,cuff); R(28,25+tap,3,2,skin);
+  if (m === 'sleep') { const z = (f >> 3) % 3; for (let k = 0; k <= z; k++) { const a = 26+k*4, b = 8-k*3; R(a,b,3,1,'#9c917f'); R(a+1,b+1,1,1,'#9c917f'); R(a,b+2,3,1,'#9c917f'); } }
+  if (m === 'listen') for (let k = 0; k < 3; k++) { const h = 2 + (f + k * 2) % 4; R(3+k*2,13-h,1,h*2,'#7bc48f'); }
+}
+let frame = 0;
+setInterval(() => { if (document.hidden) return; frame++; attend(); if (view === 'apps') return; drawWho(nigelOn(), reduce ? 10 : frame); drift(); }, 140);
+setInterval(tick, 1000); setInterval(() => syncGoogle(), 1000);
+if (PHONE && PHONE.hasGoogle && PHONE.hasGoogle()) { googleOn = true; const m = recall('mine', null); if (m) { googleAt = m.at; showMine(m.main); } }
+battery(); render(); $('say').textContent = '';
+$('toCal').onclick = () => go('cal'); $('toPlan').onclick = () => go('open'); go('open');
+</script>
+</body>
+</html>

@@ -839,6 +839,7 @@ setInterval(tick, 1000); setInterval(() => syncGoogle(), 1000);
 if (PHONE && PHONE.hasGoogle && PHONE.hasGoogle()) { googleOn = true; const m = recall('mine', null); if (m) { googleAt = m.at; showMine(m.main); } }
 battery(); render(); $('say').textContent = '';
 $('toCal').onclick = () => go('cal'); $('toPlan').onclick = () => go('open'); go('open');
+window.nigelStarted = true; // must stay last: the phones keep an update only if it got this far
 </script>
 </body>
 </html>

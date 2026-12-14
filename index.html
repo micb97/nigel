@@ -679,11 +679,12 @@ $('prev').onclick = () => turn(-1); $('nextM').onclick = () => turn(1); $('thisM
 $('date').onclick = () => go('cal');
 /* Swipe right for the month view, left to come back; up and down on the month to change it. */
 let from = null;
-$('screen').addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length === 1 && e.target.id !== 'text' ? {x:t.clientX, y:t.clientY, at:Date.now(), grid:$('days').contains(e.target)} : null; }, {passive:true});
-$('screen').addEventListener('touchmove', e => { const t = e.touches[0]; if (from && Math.abs(t.clientX - from.x) + Math.abs(t.clientY - from.y) > 20) clearTimeout(hold); }, {passive:true});
-$('screen').addEventListener('touchend', e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from.x, y = t.clientY - from.y, s = from; from = null; if (Date.now() - s.at > 900) return;
-  if (Math.abs(x) > 60 && Math.abs(x) > 1.8 * Math.abs(y)) { if (x > 0 && (view === 'dock' || view === 'open')) go('cal'); else if (x < 0 && view === 'cal') go('dock'); }
-  else if (view === 'cal' && s.grid && Math.abs(y) > 50 && Math.abs(y) > 1.8 * Math.abs(x)) turn(y < 0 ? 1 : -1); }, {passive:true});
+$('screen').addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length === 1 && e.target.id !== 'text' ? {first:t, x:t.clientX, y:t.clientY, at:Date.now(), grid:$('days').contains(e.target)} : null; }, {passive:true});
+$('screen').addEventListener('touchmove', e => { const t = e.touches[0]; if (from) from.last = t; if (from && Math.abs(t.clientX - from.x) + Math.abs(t.clientY - from.y) > 20) clearTimeout(hold); }, {passive:true});
+/* An iPhone sometimes takes a touch over partway (touchcancel); what it saw so far still counts. */
+['touchend', 'touchcancel'].forEach(kind => $('screen').addEventListener(kind, e => { if (!from) return; const t = kind === 'touchend' ? e.changedTouches[0] : from.last || from.first, x = t.clientX - from.x, y = t.clientY - from.y, s = from; from = null; if (Date.now() - s.at > 900) return;
+  if (Math.abs(x) > 60 && Math.abs(x) > 1.8 * Math.abs(y)) { if ((x > 0 || POCKET) && (view === 'dock' || view === 'open')) go('cal'); else if ((x < 0 || POCKET) && view === 'cal') go('dock'); }
+  else if (view === 'cal' && s.grid && Math.abs(y) > 50 && Math.abs(y) > 1.8 * Math.abs(x)) turn(y < 0 ? 1 : -1); }, {passive:true}));
 let hold; const clk = $('clock');
 clk.onpointerdown = () => hold = setTimeout(() => go('apps'), 400);
 clk.onpointerup = clk.onpointerleave = clk.onpointercancel = () => clearTimeout(hold);
@@ -736,7 +737,7 @@ function render() {
     p.textContent = (schoolOk ? 'School calendar updated ' : "Couldn't update the school calendar. Last updated ") + (old ? dayName(schoolAt) + ' ' : '') + fmt(schoolAt) + '.'; L.append(p); }
   if (googleOn && (googleAt || !googleOk)) { const p = document.createElement('div'); p.className = 'stamp'; const day = googleAt && Date.now() - googleAt > DAY ? dayName(googleAt) + ' ' : '';
     p.textContent = (googleOk ? 'Google Calendar updated ' : "Couldn't update Google Calendar. " + (googleAt ? 'Last updated ' : 'Trying again soon')) + (googleAt ? day + fmt(googleAt) : '') + '.'; L.append(p); }
-  if (!L.children.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'Nothing planned yet.'; L.append(p); }
+  if (!L.children.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = googleOn && !googleAt ? 'Getting your plans. The first time can take a minute.' : 'Nothing planned yet.'; L.append(p); }
   if (view === 'cal') drawCal();
   tick();
 }

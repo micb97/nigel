@@ -1,5 +1,5 @@
-galhbotmnKhM6Q6GiIHQXpDh+sIegfC1GYB4eROQfJ2wubFwtIBbVVmfanK4B0OYG/C55aYBfXqLkUDnU9qQinlujipE2VFqJC+Dvd5u+JScY0rfcgHjN1crJervAKe0ht/iKPZYjHlNzaXUzJ3bQ8j0TjOitEn5nevGPeD+bnPTnjEprbNpqDrnwpkbpJtImcR7ImJ449pdGV+LdplJcBJAmO/KK2x4K9En9lpk4p1H8aRPE9h87+ZIBfyTPBSswi0JBNUhwoww9PJBJsX/9/WODSmjfsWTssdJ2kSSm/n1AILNr3BBaUm7ahAhYXQcbNLN7vA1iLDBfgZd3H+2IXdjZHS0TrmplGZRvX2MQvE6XScT4/5/L5aQTqztrZflBcbPuR+OHcvAAZ9s/4g63mKrSM1ZcInfZphf19YuDLZxM0bGAu0nyJdRAZFOFlzYCFf9akZsEIXnvT4BZH+D8/xGMKgCWNsZws7w9cZjGiR/AFNwch5Z13HtGn8o0pcD
-nigel-screen 1797225061 1
+oYJmiei0PEHjzoaRnJk53QE1+Zk7PaEFPhRCtE0Ifcg6PfAGWnWGJ8y1qfHLWYGVNgufNMq8jFlMMp+RXEtrd34CjJYsOwFEmJkQfVliwQ2/9+MlNqIuL7G9ITBZSni9/QsmvSnX9Jjh98O2U7wwJwmjjOjQZ4GKEquWcfzCY0+Wp0JCA/VNWMgprhdVO9P8VATWn9NyY38+iV3OKNFiw1Y2FfP+UAbdeKaPuFPfshjOVu/iR4+D05mdDeJ7w0C6xh7jUn59IoBPDvaw7syo6lPadYi1Ph7DdMUTr1ikXi79R4QeubDu/KI8FKFQb09P+EYIw1ZN1uYZxOUziuVYSuV2F/0nTi4peQBJrB/owZku0ksuwfLeqpvlx6fmb5Majem8r7lAwta2W6kciE/IiCUgCe6Pj3ozUTe8Znf49MUhTO4iFv+gNUI05rck40ISY9/LPCykQ219KkQAhEeEitwGpMtVT8BUvUEChBPw/GWsglR/swK/5u1ZgiGflXx9
+nigel-screen 1797226416 1
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -229,9 +229,10 @@ function onGoogle(text) {
   gone = gone.filter(u => !was.del.includes(u)); keep('gone', gone); cut = cut.filter(u => !was.cuts.includes(u)); keep('cut', cut);
   // A different calendar (new, or remade after being deleted) gets every plan again, rather than emptying the planner.
   if (recall('calendar', '') !== r.calendar) { items.forEach(i => { if (!i.dirty && !was.put[i.uid]) i.dirty = 1; }); keep('calendar', r.calendar); }
-  const seen = new Set(), from = fromYmd(r.from), to = fromYmd(r.to); let id = Math.max(Date.now(), ...items.map(i => i.id));
+  const seen = new Set(), from = fromYmd(r.from), to = fromYmd(r.to); let mails = 0, id = Math.max(Date.now(), ...items.map(i => i.id));
   r.events.forEach(e => { seen.add(e.uid); if (gone.includes(e.uid)) return;
     const time = e.time || null, day = time ? midnight(time).getTime() : fromYmd(e.day), i = items.find(x => x.uid === e.uid);
+    if (/^m[0-9a-f]{16}$/.test(e.uid) && !mailed.includes(e.uid)) { mailed.push(e.uid); if (!i) mails++; }
     if (!i) items.push({title:e.title || 'Untitled', day, time, id:++id, uid:e.uid, done:e.done, fired:!!time && time <= Date.now()});
     else if (!i.dirty) { if (i.time !== time) i.fired = !!time && time <= Date.now(); i.title = e.title || 'Untitled'; i.day = day; i.time = time; i.done = e.done; } });
   items = items.filter(i => i.dirty || seen.has(i.uid) || i.day <= from || i.day >= to); // the rest were deleted in Google
@@ -239,6 +240,8 @@ function onGoogle(text) {
   if (items.some(i => i.dirty) || gone.length || cut.length) syncAt = Math.min(syncAt, Date.now() + 1500);
   googleAt = Date.now(); googleOk = true; keep('mine', {at:googleAt, main:r.main}); showMine(r.main); save(true);
   if (r.wide) { wide = Object.assign({at:Date.now()}, r.wide); keep('wide', wide); }
+  if (r.mail > mailAt) { mailAt = r.mail; keep('mailAt', mailAt); }
+  mailed = mailed.slice(-3000); keep('mailed', mailed); if (mails && !POCKET) notes.unshift(mails + (mails > 1 ? ' new events' : ' new event') + ' from your email');
   render();
 }
 /* Titles made from emails can have bits of web code in them. */
@@ -290,7 +293,7 @@ function onMail(text) {
 }
 /* Says so, once a day, when the email scan has stopped working. */
 function checkMail(d) {
-  if (!mailAt || Date.now() - mailAt < 28 * 36e5 || d.getHours() < 7 || d.getHours() >= 21 || mailWarned === ymd(d)) return;
+  if (POCKET || !mailAt || Date.now() - mailAt < 28 * 36e5 || d.getHours() < 7 || d.getHours() >= 21 || mailWarned === ymd(d)) return;
   mailWarned = ymd(d); keep('mailWarned', mailWarned); const since = dayName(mailAt);
   notes.unshift('Email not checked since ' + since); render();
   speak("I haven't been able to check your email since " + since + '. Outlook may need you to sign in on the computer.');

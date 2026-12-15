@@ -39,7 +39,7 @@
   canvas { image-rendering:pixelated; display:block; }
   .info { text-align:center; width:100%; }
   .date { color:var(--dim); margin-top:10px; }
-  .next { margin-top:8px; font-size:17px; overflow-wrap:anywhere; }
+  .next { margin-top:8px; font-size:17px; overflow-wrap:anywhere; } .next > div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .next > div + div { margin-top:3px; }
   .note { margin-top:6px; color:var(--dim); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .batt { display:inline-flex; align-items:center; color:var(--dim); font-size:14px; font-variant-numeric:tabular-nums; }
   .cell { width:30px; height:14px; border:2px solid currentColor; padding:1px; position:relative; margin-right:11px; }
@@ -124,7 +124,7 @@
     .desk #block.flip { grid-template-columns:240px 340px; }
     .desk .info { grid-column:1; grid-row:1 / span 3; align-self:center; } .desk #block > .who, .desk #block > .batt, .desk #block > .ear { grid-column:2; }
     .desk .flip .info { grid-column:2; } .desk #block.flip > .who, .desk #block.flip > .batt, .desk #block.flip > .ear { grid-column:1; }
-    .desk #block .next { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+    .desk #block .next { overflow:hidden; }
     .desk #open { display:grid; grid-template-columns:264px minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto; column-gap:28px; padding:18px 56px 14px 40px; }
     .desk #cal { display:grid; grid-template-columns:minmax(0,1fr) 340px; grid-template-rows:auto minmax(0,1fr); column-gap:28px; padding:14px 56px 10px 40px; }
     .desk #open[hidden], .desk #cal[hidden] { display:none; }
@@ -789,6 +789,12 @@ if (PHONE) $('grid').nextElementSibling.textContent = 'Nigel\'s voice: Piper "No
 else [['Files','#c98f4a'],['Gallery','#b65d7c'],['Camera','#7a7f86'],['Phone','#5a9a6b'],['Messages','#5580a8'],['Browser','#a8604a'],['Music','#8a6bb0'],['Settings','#6d6a64'],['Play Store','#4f9691']]
   .forEach(([n,c]) => { const b = document.createElement('button'); b.className = 'app'; b.style.setProperty('--c',c); b.append(document.createElement('i'), n); $('grid').append(b); });
 
+/* Everything still to come today for the clock: things for the whole day first, then by time. Unfinished to-dos carry over. */
+const todayList = () => { const a = midnight(new Date()).getTime(), b = a + DAY, now = Date.now();
+  return [...items, ...others()].filter(i => !i.done && (i.time ? i.time > now && i.time < b : i.day < b && (i.day >= a || items.includes(i))))
+    .sort((x, y) => (x.time || 0) - (y.time || 0)); };
+function setLines(box, lines) { const k = lines.join('\n'); if (box.dataset.k === k) return; box.dataset.k = k;
+  box.replaceChildren(...lines.map(s => { const d = document.createElement('div'); d.textContent = s; return d; })); }
 const nextItem = () => [...items, ...others()].filter(i => !i.done && i.time && i.time > Date.now()).sort((a,b) => a.time - b.time)[0];
 let sure = null;
 /* Deletes from the main Google calendar. The first tap asks, the second deletes. */
@@ -872,7 +878,9 @@ function tick() {
   $('date').textContent = d.toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
   const n = nextItem(), open = [...items, ...google()].filter(i => !i.done && !i.who && i.day <= midnight(d).getTime()).length;
   $('note').textContent = notes[0] || '';
-  $('next').textContent = (n ? `${called(n)}, ${dayName(n.time) === 'today' ? '' : dayName(n.time) + ' '}${fmt(n.time)}` : open ? `${open} thing${open > 1 ? 's' : ''} to do today` : 'All clear');
+  const today = todayList(), lines = today.slice(0, 4).map(i => (i.time ? fmt(i.time) + '  ' : '') + called(i));
+  if (today.length > 4) lines.push('+' + (today.length - 4) + ' more today');
+  setLines($('next'), lines.length ? lines : [n ? `${called(n)}, ${dayName(n.time) === 'today' ? '' : dayName(n.time) + ' '}${fmt(n.time)}` : open ? `${open} thing${open > 1 ? 's' : ''} to do today` : 'All clear']);
   if (schoolText && schoolDay !== d.getDate()) { onCalendar(schoolText, schoolAt, schoolOk); return; }
   hourBefore(d.getTime());
   [...items, ...google()].filter(i => i.time && !i.done && !i.fired && i.time <= d.getTime()).forEach(i => { i.fired = true; keepItem(i); const late = d - i.time > 3e5; if (POCKET && late) return; notes.unshift('Now: ' + called(i)); render(); if (!late) alertSay('Time for ' + called(i) + '.'); }); // long past is shown, not read out

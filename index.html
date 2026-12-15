@@ -271,6 +271,19 @@ let quiet = recall('quiet', {on:false});
 const silent = () => !POCKET && googleOn && quiet.on;
 /* Alerts wait their turn and leave a breath between them, so a pile of them is not rattled off. */
 const waiting = []; let breathFrom = 0;
+/* A reminder an hour before each plan with a time. Only said near the hour mark, so a phone switched on late does not pile them up. */
+const HOUR = 36e5, hourSaid = recall('hourSaid', {}), warnKey = i => (i.uid || i.key || i.id) + '|' + i.time;
+function hourBefore(now) {
+  let changed = false;
+  Object.keys(hourSaid).forEach(k => { if (hourSaid[k] < now - HOUR) { delete hourSaid[k]; changed = true; } });
+  [...items, ...google()].filter(i => i.time && !i.done && i.time - HOUR <= now && i.time > now + 3e5 && !hourSaid[warnKey(i)]).forEach(i => {
+    hourSaid[warnKey(i)] = i.time; changed = true;
+    if (now - (i.time - HOUR) > 5 * 6e4) return; // added or switched on too late for the hour mark
+    notes.unshift('At ' + fmt(i.time) + ': ' + called(i)); render();
+    alertSay('In an hour: ' + called(i) + ', at ' + fmt(i.time) + '.');
+  });
+  if (changed) keep('hourSaid', hourSaid);
+}
 const alertSay = msg => { if (!silent() && !waiting.includes(msg)) { waiting.push(msg); nextAlert(); } };
 function nextAlert() {
   if (!waiting.length) return;
@@ -861,6 +874,7 @@ function tick() {
   $('note').textContent = notes[0] || '';
   $('next').textContent = (n ? `${called(n)}, ${dayName(n.time) === 'today' ? '' : dayName(n.time) + ' '}${fmt(n.time)}` : open ? `${open} thing${open > 1 ? 's' : ''} to do today` : 'All clear');
   if (schoolText && schoolDay !== d.getDate()) { onCalendar(schoolText, schoolAt, schoolOk); return; }
+  hourBefore(d.getTime());
   [...items, ...google()].filter(i => i.time && !i.done && !i.fired && i.time <= d.getTime()).forEach(i => { i.fired = true; keepItem(i); const late = d - i.time > 3e5; if (POCKET && late) return; notes.unshift('Now: ' + called(i)); render(); if (!late) alertSay('Time for ' + called(i) + '.'); }); // long past is shown, not read out
   checkMail(d);
   if (!POCKET && (view === 'cal' || view === 'open' && !listening && !$('text').value) && Date.now() - touched > 45000) go('dock');

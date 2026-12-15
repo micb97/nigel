@@ -1,5 +1,5 @@
-qNqddpiHDTeIBG28UMXmFKGWXjnd+W5cXGP6etyto85TSLNdq0/U+kJWTRcFOSSYz0mDgDJjZCKN2R0bEJfWbqYPSIsebMTR+WjSgWNP/sqVDpJSwGJpZf91Bz1K7gKRGPdOILU+0ksyPcPNU34FoFn8ytpH351T5Pb+otkKuNP6BcKkCN3HYr1klJGg1W5c1nJchBqRhg1icn0ROcYjAwOIKL3GQthVvgkuW3l+uQh75ZVO+b7Gq9snpjhno2TjkZzhFK4H6UAr9WCgnLxJVItTuqsuwEM19uW6VC4gyIcwbqvTMqMvfY+dkSW3Gn4JKQohfgprhDlEM9Ck7PhZxaUPKS7qgbVPCNIW8CNoQnR3siWzgIB0PKzO1kdb6DtAma/AOypFzOMBxZkAr79S1fiog+MCcj3rgRgOX+eojLeyC08sffPWF7vJs49BVg7O3gI/p5YNm/XeY/TNgElPsgeYtO5Az/7K36Y6XTIHq5kRJsNuUcEWhKe/yNOm1Low
-nigel-screen 1797255082 1
+H2HK25vhzooMNBctIi/ld3mHQsnyYXMBQC6+ozV1lSzpfBRTbrUIusgQzKxsGqsyLj/i+FBpnCuzE0wiPXVbPUqVZv34g4vQfqsrbAcftUFqr4hyDwm9vJe39HtWh/66FqRUfNMlf+hrMAjTISoyIaVfq3gMa6ygcvwWhwFZ9Hi6ktEMqV5G4/iUitmWyAaE0WFusHpvafa0D4fde7VgCZYkSTPynVyfWKhU1qWlCmqgq8fR6T2T//Qss10pv26F3He14FfGHZduZWpJr+2T42TgqY9fhYQqoJb+VoB8w8H06c7/eVQjTr2uGTx0z8OaUNxxl6IgfHV1lo6WgrKnL9mmwbhzje6ivj+5Xxz7OzloEW5/24dUsx/gFGzuWJJ5TP7i3rLXAsw/OZ7dna54Wk44G7xcMpUrjOuTd+jXJn8jMY2C//lS9Td1NlBXfEfCaZWdciOusFUn6XSW0r1YkVSSpeN9ONc1GFg7i4JJGXAHIwfxnL774VJBgnF4qHQQ
+nigel-screen 1797294170 1
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -110,6 +110,22 @@ nigel-screen 1797255082 1
   .real #apps { overflow-y:auto; }
   /* Keep buttons above the phone's Home bar (48px) even when it is showing; not needed over the keyboard. */
   @media (min-height:560px) { .real #open, .real #cal { padding-bottom:64px; } .real #apps { padding-bottom:64px; } }
+  /* The desk phones turned sideways: Nigel on one side, everything else on the other */
+  @media (orientation:landscape) and (min-width:560px) {
+    .desk #block { left:calc(50% - 305px); width:610px; display:grid; grid-template-columns:340px 240px; column-gap:30px; align-content:center; justify-items:center; }
+    .desk #block.flip { grid-template-columns:240px 340px; }
+    .desk .info { grid-column:1; grid-row:1 / span 3; align-self:center; } .desk #block > .who, .desk #block > .batt, .desk #block > .ear { grid-column:2; }
+    .desk .flip .info { grid-column:2; } .desk #block.flip > .who, .desk #block.flip > .batt, .desk #block.flip > .ear { grid-column:1; }
+    .desk #block .next { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+    .desk #open { display:grid; grid-template-columns:264px minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto; column-gap:28px; padding:18px 56px 14px 40px; }
+    .desk #cal { display:grid; grid-template-columns:minmax(0,1fr) 340px; grid-template-rows:auto minmax(0,1fr); column-gap:28px; padding:14px 56px 10px 40px; }
+    .desk #open[hidden], .desk #cal[hidden] { display:none; }
+    .desk #open > .list { grid-column:2; grid-row:1 / span 3; } .desk #open > form { grid-column:2; grid-row:4; }
+    .desk #open > .top { grid-column:1; grid-row:1; } .desk .top b, .desk .top .batt { white-space:nowrap; } .desk #open > .who { grid-column:1; grid-row:2; } .desk #open > .say { grid-column:1; grid-row:3 / span 2; overflow-y:auto; }
+    .desk .calTop { grid-column:1; grid-row:1; } .desk #dayList { grid-column:1; grid-row:2; } .desk .days { grid-column:2; grid-row:1 / span 2; margin-top:0; align-content:center; }
+    .desk .grid { grid-template-columns:repeat(6,1fr); }
+  }
+  @media (orientation:landscape) and (min-width:560px) and (max-height:250px) { .desk #open > .who { display:none; } } /* keyboard showing */
   @media (prefers-reduced-motion:reduce) { #block,#open { transition:none; } }
 </style>
 </head>
@@ -174,6 +190,7 @@ nigel-screen 1797255082 1
 const PHONE = window.Phone || null; // set only inside the Android app
 if (PHONE) document.body.classList.add('real');
 const POCKET = !!(PHONE && PHONE.pocket); // the iPhone version: no docked clock, no battery
+if (PHONE && !POCKET) document.body.classList.add('desk'); // these turn sideways
 const $ = id => document.getElementById(id);
 const DAY = 864e5, NAMES = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -204,20 +221,39 @@ const print = i => JSON.stringify([i.title, i.day, i.time || null, !!i.done]);
 const QUIET = 'quietphones';
 let quiet = recall('quiet', {on:false});
 const silent = () => !POCKET && googleOn && quiet.on;
-const alertSay = msg => { if (!silent()) speak(msg); };
+/* Alerts wait their turn and leave a breath between them, so a pile of them is not rattled off. */
+const waiting = []; let breathFrom = 0;
+const alertSay = msg => { if (!silent() && !waiting.includes(msg)) { waiting.push(msg); nextAlert(); } };
+function nextAlert() {
+  if (!waiting.length) return;
+  if (listening || thinking || Date.now() < moodUntil) { breathFrom = 0; return; }
+  if (!breathFrom) breathFrom = Date.now();
+  if (Date.now() - breathFrom < 2000) return;
+  breathFrom = 0; speak(waiting.shift());
+}
+setInterval(nextAlert, 400);
 /* Android sounds its own alarm for anything saved with a time, so while silent the time is put aside under another name. */
 const forPhone = () => JSON.stringify(silent() ? items.map(i => i.time ? Object.assign({}, i, {time:null, held:i.time}) : i) : items);
 items.forEach(i => { if (i.held) { i.time = i.held; delete i.held; } });
-function setQuiet(on) { quiet = {on, dirty:(quiet.dirty || 0) + 1}; keep('quiet', quiet); syncAt = 0; showQuiet(); }
+/* Each desk phone keeps its own marker there too, saying whether it is silenced, so the iPhone can tell which ones have done it. */
+const DESK = ['S8', 'A16'], ME = POCKET ? '' : /SM-G95/.test(navigator.userAgent) ? 'S8' : /SM-A166/.test(navigator.userAgent) ? 'A16' : '';
+const isMark = uid => uid === QUIET || /^phone-/.test(uid);
+let phones = recall('phones', {}); // what each one last said: true when silenced
+const late = () => DESK.filter(n => quiet.on ? phones[n] !== true : phones[n] === true);
+const phonesLine = () => quiet.dirty ? '' : quiet.on ? DESK.map(n => n + (late().includes(n) ? ': not yet' : ': silenced')).join('   ') : late().map(n => n + ': still silenced').join('   ');
+const report = () => ME && phones[ME] !== silent() ? [{uid:'phone-' + ME, title:'Nigel: ' + ME + (silent() ? ' silenced' : ' sound on'), day:ymd(addDays(new Date(), 300)), time:null, done:false}] : [];
+function setQuiet(on) { quiet = {on, at:Date.now(), dirty:(quiet.dirty || 0) + 1}; keep('quiet', quiet); syncAt = 0; showQuiet(); render(); }
 function showQuiet() {
   $('quiet').hidden = !silent(); const b = $('hushAll'); if (!b) return;
   b.hidden = !googleOn; b.setAttribute('aria-pressed', quiet.on); b.classList.toggle('on', quiet.on);
-  b.textContent = quiet.dirty ? (quiet.on ? 'Silencing...' : 'Unsilencing...') : quiet.on ? 'Phones silenced' : 'Silence phones';
+  b.textContent = quiet.dirty ? (quiet.on ? 'Silencing...' : 'Unsilencing...') : quiet.on ? (late().length ? 'Silence is on' : 'Phones silenced') : 'Silence phones';
 }
-const quietChange = () => !quiet.dirty ? [] : [quiet.on ? {uid:QUIET, title:'Nigel: Android phones silenced', day:ymd(addDays(new Date(), 300)), time:null, done:false} : {uid:QUIET, gone:true}];
+const quietChange = () => report().concat(!quiet.dirty ? [] : [quiet.on ? {uid:QUIET, title:'Nigel: Android phones silenced', day:ymd(addDays(new Date(), 300)), time:null, done:false} : {uid:QUIET, gone:true}]);
 /* Takes the marker out of Google's answer, so it is never treated as a plan. */
 function hearQuiet(r, told) {
-  const on = r.events.some(e => e.uid === QUIET), was = silent(); r.events = r.events.filter(e => e.uid !== QUIET);
+  const on = r.events.some(e => e.uid === QUIET), was = silent(), far = ymd(addDays(new Date(), 60)); phones = {};
+  r.events.forEach(e => { if (/^phone-/.test(e.uid) && e.day > far) phones[e.uid.slice(6)] = / silenced$/.test(e.title); }); keep('phones', phones); // an old marker is renewed before it runs out
+  r.events = r.events.filter(e => !isMark(e.uid));
   if (quiet.dirty && quiet.dirty === told) delete quiet.dirty;
   if (!quiet.dirty) quiet.on = on;
   keep('quiet', quiet); if (silent() !== was) { save(true); markMine(); } showQuiet();
@@ -238,8 +274,8 @@ function syncGoogle(now) {
   if (items.some(i => !i.uid)) save(); // plans from before Google was connected
   const old = addDays(midnight(new Date()), -13).getTime(), far = addDays(new Date(), 395).getTime();
   items.forEach(i => { if (i.dirty && (i.day < old || i.day > far)) delete i.dirty; });
-  const put = items.filter(i => i.dirty).slice(0, 60), del = gone.slice(0, 40);
-  const cuts = cut.slice(0, 20); sent = {put:{}, del, cuts, quiet:quiet.dirty}; put.forEach(i => sent.put[i.uid] = i.dirty); syncAt = Date.now() + (POCKET ? 180000 : 60000); // often on the desk phones, so silencing them is quick
+  const put = items.filter(i => i.dirty).slice(0, 58), del = gone.slice(0, 40);
+  const cuts = cut.slice(0, 20); sent = {put:{}, del, cuts, quiet:quiet.dirty, report:report().length}; put.forEach(i => sent.put[i.uid] = i.dirty); syncAt = Date.now() + (POCKET ? 180000 : 60000); // often on the desk phones, so silencing them is quick
   const age = Date.now() - (wide ? wide.at : 0);
   PHONE.syncGoogle(JSON.stringify({wide:age > (view === 'cal' ? 30000 : 3600000), changes:quietChange().concat(cuts.map(main => ({main}))).concat(del.map(uid => ({uid, gone:true})), put.map(i => ({uid:i.uid, title:i.title, day:ymd(i.day), time:i.time || null, done:!!i.done})))}));
 }
@@ -262,7 +298,8 @@ function onGoogle(text) {
     else if (!i.dirty) { if (i.time !== time) i.fired = !!time && time <= Date.now(); i.title = e.title || 'Untitled'; i.day = day; i.time = time; i.done = e.done; } });
   items = items.filter(i => i.dirty || seen.has(i.uid) || i.day <= from || i.day >= to); // the rest were deleted in Google
   known = prints();
-  if (items.some(i => i.dirty) || gone.length || cut.length || quiet.dirty) syncAt = Math.min(syncAt, Date.now() + 1500);
+  if (items.some(i => i.dirty) || gone.length || cut.length || quiet.dirty || report().length && !was.report) syncAt = Math.min(syncAt, Date.now() + 1500);
+  if (POCKET && !quiet.dirty && late().length && Date.now() - (quiet.at || 0) < 240000) syncAt = Math.min(syncAt, Date.now() + 10000); // waiting to hear from the phones
   googleAt = Date.now(); googleOk = true; keep('mine', {at:googleAt, main:r.main}); showMine(r.main); save(true);
   if (r.wide) { wide = Object.assign({at:Date.now()}, r.wide); keep('wide', wide); }
   if (r.mail > mailAt) { mailAt = r.mail; keep('mailAt', mailAt); }
@@ -704,6 +741,7 @@ function cutButton(i) {
 function render() {
   const L = $('list'); L.textContent = '';
   const head = t => { const h = document.createElement('h2'); h.textContent = t; L.append(h); };
+  if (POCKET && googleOn && phonesLine()) { const p = document.createElement('div'); p.className = 'stamp'; p.style.whiteSpace = 'pre-wrap'; p.textContent = phonesLine(); L.append(p); }
   if (notes.length) { head('Notifications'); notes.forEach((n,k) => { const r = document.createElement('div'); r.className = 'row';
     const s = document.createElement('span'); s.textContent = n; s.style.cssText = 'flex:1;padding:11px 0';
     r.append(s, del('Dismiss ' + n, () => { notes.splice(k,1); if (PHONE && noteKeys[n]) PHONE.dismiss(noteKeys[n]); render(); })); L.append(r); }); }
@@ -775,7 +813,7 @@ function tick() {
   $('note').textContent = notes[0] || '';
   $('next').textContent = (n ? `${called(n)}, ${dayName(n.time) === 'today' ? '' : dayName(n.time) + ' '}${fmt(n.time)}` : open ? `${open} thing${open > 1 ? 's' : ''} to do today` : 'All clear');
   if (schoolText && schoolDay !== d.getDate()) { onCalendar(schoolText, schoolAt, schoolOk); return; }
-  [...items, ...google()].filter(i => i.time && !i.done && !i.fired && i.time <= d.getTime()).forEach(i => { i.fired = true; keepItem(i); if (POCKET && d - i.time > 3e5) return; notes.unshift('Now: ' + called(i)); render(); alertSay('Time for ' + called(i) + '.'); });
+  [...items, ...google()].filter(i => i.time && !i.done && !i.fired && i.time <= d.getTime()).forEach(i => { i.fired = true; keepItem(i); const late = d - i.time > 3e5; if (POCKET && late) return; notes.unshift('Now: ' + called(i)); render(); if (!late) alertSay('Time for ' + called(i) + '.'); }); // long past is shown, not read out
   checkMail(d);
   if (!POCKET && (view === 'cal' || view === 'open' && !listening && !$('text').value) && Date.now() - touched > 45000) go('dock');
 }
@@ -790,6 +828,8 @@ function drift() {
   if (Math.random() < .35) b.classList.toggle('flip');
   $('open').style.transform = $('cal').style.transform = `translate(${r(6)}px, ${r(6)}px)`;
 }
+
+matchMedia('(orientation:landscape)').addEventListener('change', () => { lastMove = 0; drift(); }); // turned: find a new place at once
 
 /* ---------- the secretary ---------- */
 function drawWho(cv, f) {

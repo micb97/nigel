@@ -75,7 +75,9 @@
       if (!bad) { $('setLink').value = $('setKey').value = ''; show(); syncGoogle(true); } };
     show();
     // Keep the typing box above the keyboard.
-    const v = window.visualViewport, fit = () => { document.documentElement.style.setProperty('--high', v.height + 'px'); document.body.classList.toggle('typing', v.height < screen.height * .75); scrollTo(0, 0); };
+    // iPhones report the upright screen size even when sideways.
+    const full = () => matchMedia('(orientation:landscape)').matches && v.width > 560 ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    const v = window.visualViewport, fit = () => { document.documentElement.style.setProperty('--high', v.height + 'px'); document.body.classList.toggle('typing', v.height < full() * .75); scrollTo(0, 0); };
     if (v) { v.addEventListener('resize', fit); fit(); }
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncAt = 0; render(); } });
   });

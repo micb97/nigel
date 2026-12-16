@@ -279,7 +279,7 @@ const QUIET = 'quietphones';
 let quiet = recall('quiet', {on:false});
 const silent = () => !POCKET && googleOn && quiet.on;
 /* Daily PIN lock (screen part is further down). While locked, the phone makes no sound at all, so a substitute hears nothing. */
-const LOCKS = !!PHONE || /lock/.test(location.hash), LOCK_AT = [15, 40];
+const LOCKS = !!PHONE && !POCKET || /lock/.test(location.hash), LOCK_AT = [15, 40];
 const lastLock = () => { const d = new Date(); d.setHours(LOCK_AT[0], LOCK_AT[1], 0, 0); if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1); return d.getTime(); };
 const hashPin = p => { let h = 2166136261; for (const c of 'nigel-pin|' + p) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 let lockMem = recall('lock', {}); // { hash, open: when it was last unlocked }

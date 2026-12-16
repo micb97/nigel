@@ -4,7 +4,10 @@
   const write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   const LINK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/, KEY = /^[0-9a-f]{64}$/;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, aloud = false, badKey = false;
+  let rec = null, aloud = false, badKey = false, heardAt = 0, turn = 0;
+  /* iPhones only let a page talk once a tap has started its voice, so every tap starts it with a silent word. */
+  const wake = () => { if (!('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} };
+  addEventListener('touchend', wake, {capture:true, passive:true}); addEventListener('click', wake, {capture:true});
 
   /* The setup code puts the link and key after the # of the address, which browsers never send to a server. */
   function fromAddress() {
@@ -45,9 +48,12 @@
       if (!aloud || !('speechSynthesis' in window)) return false;
       const u = new SpeechSynthesisUtterance(text), all = speechSynthesis.getVoices();
       u.lang = 'en-GB'; u.voice = all.find(v => /daniel|arthur/i.test(v.name) && /^en/.test(v.lang)) || all.find(v => v.lang === 'en-GB') || null;
-      u.onend = u.onerror = () => onSpoken(id); speechSynthesis.speak(u); return true;
+      u.volume = 1; u.onend = u.onerror = () => onSpoken(id);
+      // Right after listening the iPhone is still switching from the microphone to the speaker; speaking at once can come out silent.
+      const my = ++turn; setTimeout(() => { if (my !== turn) return; speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(u); }, Math.max(0, 700 - (Date.now() - heardAt)));
+      return true;
     },
-    hush() { if ('speechSynthesis' in window) speechSynthesis.cancel(); },
+    hush() { turn++; if ('speechSynthesis' in window) speechSynthesis.cancel(); },
     listen() {
       if (!SR || read('novoice')) return typeInstead();
       let text = null, wrong = '';
@@ -55,7 +61,7 @@
         rec = new SR(); rec.lang = 'en-US';
         rec.onresult = e => { text = e.results[0][0].transcript; };
         rec.onerror = e => { wrong = e.error; };
-        rec.onend = () => { rec = null; aloud = !!text;
+        rec.onend = () => { rec = null; aloud = !!text; heardAt = Date.now();
           if (text) return onHeard(text, '');
           if (/not-allowed|audio-capture|language-not/.test(wrong)) { write('novoice', '1'); return onHeard(null, "I can't hear you in here. Tap the box below, then the microphone on the keyboard."); }
           onHeard(null, wrong === 'network' ? 'I need the internet to understand speech. Type to me instead.' : "I didn't catch that. Try again?"); };

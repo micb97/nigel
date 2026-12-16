@@ -1,5 +1,5 @@
-sfsk18O3L1UQIyZPWOy81hDsO1dWqN/4gDEhJYnputtfodChORoT67TiUcZ/hllwb/pnsmJjbAI7fKZtxjQqTnK3/ay2ieS7vaXhkN4lSZ+CMZ/ql+jNE7sSorDjHVPCtucxNT7/DoiHe4tj7xv7Dggs33YOz0wbfFjFR8680sgD2xiP6zQ6OE5/RqAdedUGgw5BtNMXSyx7iyGdY0Ub3CPI8pTq2ZSJpfkSEG6ho5ZPpZttig5PcBsitQjbFzeLncn8D25HIm2ewet4KV9QowkNuuoHJT6EO057ndCE1lSrB9l7pPWtM5iRjsaMW1z6VIN7hsGmXFYQa+QCPhpvp8CtAAzud3h215u5gYPQj7vQAp4HOvrTi4oBvSm5SGkr6GRxm7hh/lcUAnWgsIpUm3LAgRngU/GBv4VQsurKVPFkj3KTYAT6jHLIWRh2KR+orkVY0Zv5/uwId4dZ0AShKLMt8kGCCKPi42K9NtU4dUAR8Q4WlpNvOQRWtuYVRDQK
-nigel-screen 1797387566 1
+UkqHmf7KSKV039lBqEXSCdmyZBQJ7lP4z/fJ1Lq3hGONnwAvJpgnUp7BWjYijiKQ+BGZDtCdBN1/0ZZEuraTFeCMRSGkm7MHvZ/DBXfjRIfTnFdnJ2w3lUGbmtuGUy3L3n+lweYzb4aMJyG/LRW0fvoqmdaSvkfxPYcX6LEqwiMW22XJrpPIr0BA7WedAQSGJCxa7VMBUd8CgJIHxFHzR8fCU5LWgWusckK3RbbDpNoL5MBH4mSKuY8WuNErCUI7eltyw1lsKmcYzeRIAsv02G5MgNON/hzg0JtXcJnZioc6sIvjv2BENvZJgwxCtqkx0FiLOENL+zzAoXieQKY2sOfrE8mCjTnW28H2h0nmwQw/5usK2IFNOZ/y1nG6pjOO1zkeTKphZCzWYm+1HtYXiKfmybbA6RD7c3UMYURnwXfzejnCyBIO2drKonjXfNK7J+j8+4msf5wAO57ZBotpCozpEw+MHeiQco3zI+uykwc6Sm99RxbVX+esy4CYO3dY
+nigel-screen 1797387726 1
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -231,7 +231,7 @@ const QUIET = 'quietphones';
 let quiet = recall('quiet', {on:false});
 const silent = () => !POCKET && googleOn && quiet.on;
 /* Daily PIN lock (screen part is further down). While locked, the phone makes no sound at all, so a substitute hears nothing. */
-const LOCKS = !!PHONE || /lock/.test(location.hash), LOCK_AT = [15, 40];
+const LOCKS = !!PHONE && !POCKET || /lock/.test(location.hash), LOCK_AT = [15, 40];
 const lastLock = () => { const d = new Date(); d.setHours(LOCK_AT[0], LOCK_AT[1], 0, 0); if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1); return d.getTime(); };
 const hashPin = p => { let h = 2166136261; for (const c of 'nigel-pin|' + p) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 let lockMem = recall('lock', {}); // { hash, open: when it was last unlocked }

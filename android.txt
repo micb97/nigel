@@ -1,5 +1,5 @@
-M0ikePUKawciipkF7OOPEVlkUiXUYvUg6Gmuiye7tfGyPZhL3EZAP3rAxHq8ruXzpgBy/cBxQz0So4AoTFkXeec+Hdj8xzVA0XGQH4Om4A/EXRionxUOWV2GZbpkpJGSIaouCYKVw3rRA7U8ke5MN5Twy2P0N3VWez0xKPTtmjz8WQ3b9Zg9izT+mNpWYKOiSSLUixtmpNBGv1RA1SUBPqSIIeDmQTeEe67D2mgGbJQ72qnx77qc8qw807B4oTeJip+55H8cht3+PyXV5PLno0xpXmfvY9Q6+7o+L3+IJmQlkwCIDYskTY7ewT7qM0khwqF8xu+IzgHN6uSy1uV3HKY2me2gqAzqZsh0uhMakzCNYa9aVca8eBp7NxzMewkTNyDGRZq/A9Br0g+zQiIt4Re1oJLCn/TsNDRwa8AuI0ihlR8YNy4uZuDYtjtZ6TWo2o9XE3OVcZlbt+6aeTy4PHhrwcq98nxqx+2SqPQLpEIiLRHBPBiLuyJXxeJno3ed
-nigel-screen 1797366335 1
+sfsk18O3L1UQIyZPWOy81hDsO1dWqN/4gDEhJYnputtfodChORoT67TiUcZ/hllwb/pnsmJjbAI7fKZtxjQqTnK3/ay2ieS7vaXhkN4lSZ+CMZ/ql+jNE7sSorDjHVPCtucxNT7/DoiHe4tj7xv7Dggs33YOz0wbfFjFR8680sgD2xiP6zQ6OE5/RqAdedUGgw5BtNMXSyx7iyGdY0Ub3CPI8pTq2ZSJpfkSEG6ho5ZPpZttig5PcBsitQjbFzeLncn8D25HIm2ewet4KV9QowkNuuoHJT6EO057ndCE1lSrB9l7pPWtM5iRjsaMW1z6VIN7hsGmXFYQa+QCPhpvp8CtAAzud3h215u5gYPQj7vQAp4HOvrTi4oBvSm5SGkr6GRxm7hh/lcUAnWgsIpUm3LAgRngU/GBv4VQsurKVPFkj3KTYAT6jHLIWRh2KR+orkVY0Zv5/uwId4dZ0AShKLMt8kGCCKPi42K9NtU4dUAR8Q4WlpNvOQRWtuYVRDQK
+nigel-screen 1797387566 1
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -497,6 +497,9 @@ const ABC = {A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'1101
 function pixels(c, str, x, y, px, color) { c.fillStyle = color;
   for (const ch of str) { [...(ABC[ch] || DIG[ch] || '')].forEach((b, k) => { if (b === '1') c.fillRect(x + k % 3 * px, y + Math.floor(k / 3) * px, px, px); }); x += 4 * px; } }
 const MONTHS = 'JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER'.split(' ');
+const MON = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+const NOT_DAY = ' +(?:floor|period|grade|time|place|row|step|page|day|week|hour|half|quarter|block|class|lunch|shift|round|draft|one)\\b'; // "the second floor" is not a date
+const MONTH_RE = MON.split('|').map(p => new RegExp('^(?:' + p + ')$', 'i'));
 let month = 0, picked = 0, wideSchool = [], wideKey = ''; // month: how many months from this one
 /* Google's darker calendar colors are hard to see on black. */
 function bright(hex) { const g = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''); if (!g) return '#8fc7e8';
@@ -557,6 +560,15 @@ function digits(s) {
   const unit = ONES.slice(0, 9).join('|'), num = `(?:(?:${Object.keys(TENS).join('|')})(?:[- ](?:${unit}))?|${ONES.slice().reverse().join('|')})`;
   const hour = ONES.slice(0, 12).reverse().join('|'), mins = `(?: (?:oh (${unit})|(${num})))?`;
   const clock = (h, oh, m) => val(h) + (oh ? ':0' + val(oh) : m ? ':' + String(val(m)).padStart(2, '0') : '');
+  // Spoken dates: "January thirtieth", "the twenty-first of May", "on the third"
+  const ORD = 'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth'.split(' ');
+  const ord = `(?:(?:twenty|thirty)[- ](?:${ORD.slice(0, 9).join('|')})|twentieth|thirtieth|${ORD.slice().reverse().join('|')})`;
+  const oval = w => { const x = w.toLowerCase().split(/[- ]/), last = x[x.length - 1];
+    return (x.length > 1 ? TENS[x[0]] : 0) + (last === 'twentieth' ? 20 : last === 'thirtieth' ? 30 : ORD.indexOf(last) + 1); };
+  const nth = w => new RegExp(`^${ord}$`, 'i').test(w) ? oval(w) : val(w);
+  s = s.replace(new RegExp(`\\b(${MON})\\.? (${ord}|${num})\\b`, 'gi'), (a, mo, n) => mo + ' ' + nth(n))
+    .replace(new RegExp(`\\b(?:the )?(${ord}) of (${MON})\\b`, 'gi'), (a, n, mo) => oval(n) + ' of ' + mo)
+    .replace(new RegExp(`\\b(on|by) the (${ord})\\b(?!${NOT_DAY})`, 'gi'), (a, p, n) => p + ' the ' + oval(n) + 'th');
   return s.replace(/\bto-(day|night|morrow)\b/gi, 'to$1').replace(/ o'?clock\b/gi, '').replace(/\b(\d{1,2})\.(\d\d)(?= ?[ap]\.?m\b)/gi, '$1:$2')
     .replace(new RegExp(`\\bin (${num})(?= (?:min|hour))`, 'gi'), (a, n) => 'in ' + val(n))
     .replace(new RegExp(`\\b(${hour})${mins}(?= ?[ap]\\.?m\\b)`, 'gi'), (a, h, oh, m) => clock(h, oh, m))
@@ -574,6 +586,16 @@ function parse(raw) {
   if (cut(/\b(?:by )?tomorrow\b/i)) day = addDays(midnight(now),1);
   if (g = cut(/\b(?:on |by |this |next )*(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i))
     day = addDays(midnight(now), ((NAMES.indexOf(g[1].toLowerCase()) - now.getDay() + 7) % 7) || 7);
+  /* Dates: "January 30", "Jan 30th, 2027", "the 30th of January", "1/30", "the 30th". A date already gone this year means next year. */
+  const date = (mo, d, y) => { if (mo < 0 || d < 1) return; let yr = y ? (+y < 100 ? 2000 + +y : +y) : now.getFullYear();
+    for (let k = 0; k < (y ? 1 : 5); k++, yr++) { const t = new Date(yr, mo, d); // February 29 waits for a leap year
+      if (t.getMonth() === mo && (y || t >= midnight(now))) { day = t; return; } } };
+  const monthOf = w => MONTH_RE.findIndex(r => r.test(w));
+  if (g = cut(new RegExp(`\\b(?:on |by |for )?(?:the )?(${MON})\\.? (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (\\d{4})\\b)?`, 'i'))) date(monthOf(g[1]), +g[2], g[3]);
+  else if (g = cut(new RegExp(`\\b(?:on |by |for )?(?:the )?(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MON})\\b\\.?(?:,? (\\d{4})\\b)?`, 'i'))) { const d = g[1]; g[1] = g[2]; g[2] = d; date(monthOf(g[1]), +g[2], g[3]); }
+  else if (g = cut(/\b(?:on |by |for )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?\b/i)) date(+g[1] - 1, +g[2], g[3]);
+  else if (g = cut(new RegExp(`\\b(?:on |by |for )?the (\\d{1,2})(?:st|nd|rd|th)\\b(?!${NOT_DAY})`, 'i'))) { const d = +g[1]; let t = new Date(now.getFullYear(), now.getMonth(), d);
+    if (t < midnight(now)) t = new Date(now.getFullYear(), now.getMonth() + 1, d); if (t.getDate() === d) day = t; }
   if (cut(/\b(?:at )?noon\b/i)) h = 12;
   else if (g = cut(/\b(?:at |by |@ ?)?(\d{1,2})(?::(\d{2}))? ?([ap])\.?m\b\.?/i) || cut(/(?:\bat |\bby |@ ?)(\d{1,2})(?::(\d{2}))?(?=\s)/i)) {
     const n = +g[1], mm = +(g[2] || 0), ap = (g[3] || '').toLowerCase();
@@ -583,9 +605,10 @@ function parse(raw) {
   }
   for (const w of [/\b(in the )?(morning|afternoon|evening)\b/i]) if (g = cut(w)) if (h === null) h = {morning:9,afternoon:14,evening:18}[g[2].toLowerCase()];
   let title = s.replace(/\s+/g,' ').trim(), before;
-  const lead = /^(?:[ ,]+|(?:hey|hi|nigel|ok|okay|so|um|uh|please|and|also|then|plus|can you|could you|don't forget(?: to| about)?|remember(?: to)?|remind me(?: to| about)?|add|schedule|i(?:'ve| have)? (?:also )?(?:got to|gotta|need to|have to|want to|should|must|have an?|have|got an?|need an?)|i'll)(?= |$))/i;
+  const lead = /^(?:[ ,]+|(?:hey|hi|nigel|ok|okay|so|um|uh|please|and|also|then|plus|can you|could you|don't forget(?: to| about)?|remember(?: to)?|remind me(?: to| about)?|add|schedule|i(?:'ve| have)? (?:also )?(?:got to|gotta|need to|have to|want to|should|must|have an?|have|got an?|need an?)|i'll|is|are|it's|its|it is|there's|there is|will be|we have|we've got)(?= |$))/i;
   do { before = title; title = title.replace(lead,'').trim(); } while (title !== before);
-  title = title.replace(/[ ,]+$/,'').replace(/ (?:and|then)$/i,'');
+  // "Monster trucks is January 30" leaves "Monster trucks is"
+  do { before = title; title = title.replace(/[ ,]+$/,'').replace(/ (?:and|then|is|are|will be|on|at|for|by)$/i,''); } while (title !== before);
   if (!title) return null;
   title = title[0].toUpperCase() + title.slice(1);
   if (exact) return {title, day:midnight(exact).getTime(), time:exact.getTime()};
@@ -597,7 +620,7 @@ function parse(raw) {
 }
 /* One breath can hold several plans: split on "then", "also", "and I need to", or "and" between two dated plans. */
 const CUE = "(?:please |can you |could you )?(?:remind me|don't forget|remember to|i(?:'ve| have)? (?:also )?(?:need|have|got|gotta|want|should|must)\\b|i'll )";
-const WHEN = /\b(today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|noon|morning|afternoon|evening|(?:at|by) \d|\d{1,2}(:\d\d)? ?[ap]\.?m|in (\d+|an?|half an) (min|hour))/i;
+const WHEN = new RegExp(`\\b(today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|noon|morning|afternoon|evening|(?:at|by) \\d|\\d{1,2}(:\\d\\d)? ?[ap]\\.?m|in (\\d+|an?|half an) (min|hour)|(?:${MON})\\.? \\d{1,2}\\b|\\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:${MON})\\b|\\d{1,2}/\\d{1,2}\\b|the \\d{1,2}(?:st|nd|rd|th)\\b)`, 'i');
 function splitPlans(raw) {
   const out = [];
   raw.replace(/\s+/g,' ').replace(/’/g,"'")
@@ -630,9 +653,7 @@ function handle(raw) {
   if (/battery/.test(t) && !POCKET) return speak(`The battery is at ${batt.level} percent${batt.plug ? ' and charging' : ''}.`);
   if (/^(what|anything|do i have|show|read)/.test(t)) {
     if (/next/.test(t)) { const n = nextItem(); return speak(n ? `Next is ${called(n)}, ${dayName(n.time)} at ${fmt(n.time)}.` : 'Nothing with a time is coming up.'); }
-    const wd = t.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/), now = new Date();
-    const off = /tomorrow/.test(t) ? 1 : wd ? (NAMES.indexOf(wd[1]) - now.getDay() + 7) % 7 : 0;
-    const d = midnight(addDays(now, off)).getTime(), w = off === 0 ? 'Today' : off === 1 ? 'Tomorrow' : wd[1][0].toUpperCase() + wd[1].slice(1);
+    const p = parse('ask ' + t), d = p ? p.day : midnight(new Date()).getTime(), dn = dayName(d), w = dn[0].toUpperCase() + dn.slice(1); // "what's on January 30?" too
     const l = sorted().filter(i => !i.done && i.day === d);
     return speak(l.length ? `${w} you have ${join(l.map(i => called(i) + (i.time ? ' at ' + fmt(i.time) : '')))}.` : `${w} is clear.`);
   }

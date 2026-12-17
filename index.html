@@ -653,10 +653,10 @@ function parse(raw) {
   }
   for (const w of [/\b(in the )?(morning|afternoon|evening)\b/i]) if (g = cut(w)) if (h === null) h = {morning:9,afternoon:14,evening:18}[g[2].toLowerCase()];
   let title = s.replace(/\s+/g,' ').trim(), before;
-  const lead = /^(?:[ ,]+|(?:hey|hi|nigel|ok|okay|so|um|uh|please|and|also|then|plus|can you|could you|don't forget(?: to| about)?|remember(?: to)?|remind me(?: to| about)?|add|schedule|i(?:'ve| have)? (?:also )?(?:got to|gotta|need to|have to|want to|should|must|have an?|have|got an?|need an?)|i'll|is|are|it's|its|it is|there's|there is|will be|we have|we've got)(?= |$))/i;
+  const lead = /^(?:[ ,"“”]+|(?:hey|hi|nigel|ok|okay|so|um|uh|please|and|also|then|plus|can you|could you|don't forget(?: to| about)?|remember(?: to)?|remind me(?: to| about)?|add|schedule|i(?:'ve| have)? (?:also )?(?:got to|gotta|need to|have to|want to|should|must|have an?|have|got an?|need an?)|i'll|actually|is|are|it's|its|it is|there's|there is|will be|we have|we've got)(?=[ ,]|$))/i;
   do { before = title; title = title.replace(lead,'').trim(); } while (title !== before);
   // "Monster trucks is January 30" leaves "Monster trucks is"
-  do { before = title; title = title.replace(/[ ,]+$/,'').replace(/ (?:and|then|is|are|will be|on|at|for|by)$/i,''); } while (title !== before);
+  do { before = title; title = title.replace(/[ ,"”]+$/,'').replace(/ (?:and|then|is|are|will be|on|at|for|by)$/i,''); } while (title !== before);
   if (!title) return null;
   title = title[0].toUpperCase() + title.slice(1);
   if (exact) return {title, day:midnight(exact).getTime(), time:exact.getTime()};
@@ -669,8 +669,18 @@ function parse(raw) {
 /* One breath can hold several plans: split on "then", "also", "and I need to", or "and" between two dated plans. */
 const CUE = "(?:please |can you |could you )?(?:remind me|don't forget|remember to|i(?:'ve| have)? (?:also )?(?:need|have|got|gotta|want|should|must)\\b|i'll )";
 const WHEN = new RegExp(`\\b(today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|noon|morning|afternoon|evening|(?:at|by) \\d|\\d{1,2}(:\\d\\d)? ?[ap]\\.?m|in (\\d+|an?|half an) (min|hour)|(?:${MON})\\.? \\d{1,2}\\b|\\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:${MON})\\b|\\d{1,2}/\\d{1,2}\\b|the \\d{1,2}(?:st|nd|rd|th)\\b)`, 'i');
+/* A change of mind keeps one plan: "ask Sierra tomorrow, let's say, tomorrow at 7" is one plan at 7. */
+const FIX = /[,.;]?\s*(?:\b(?:let'?s say|actually|make (?:it|that)|i mean|no wait|wait no|or rather|scratch that|no)\b[,.]?\s+)+/i;
+const HASDAY = new RegExp(`\\b(?:today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|(?:${MON})\\.? \\d|\\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:${MON})\\b|\\d{1,2}/\\d{1,2}|the \\d{1,2}(?:st|nd|rd|th)|in (?:\\d+|an?|half an) (?:min|hour))`, 'i');
 function splitPlans(raw) {
   const out = [];
+  raw = raw.replace(/["“”]/g, ' ').replace(/’/g, "'");
+  for (let g, k = 0; k < 3 && (g = raw.match(FIX)); k++) {
+    const before = parse(raw.slice(0, g.index)), after = raw.slice(g.index + g[0].length).replace(/^(\d{1,2}(?::\d\d)?)(?=[\s,.]*$| ?[ap]\.?m)/i, 'at $1'), only = parse('x ' + after);
+    if (!before || !only || only.title !== 'X' || !WHEN.test(after)) break; // only a new time or day after it
+    const d = new Date(before.day); // only a new time: keep the day that was said first
+    raw = before.title + ' ' + (HASDAY.test(after) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() + ' ') + after;
+  }
   raw.replace(/\s+/g,' ').replace(/’/g,"'")
     .split(new RegExp(`[,;]? (?:and then|then|and also|plus)[, ]+|[,;] ?also |[,;.]? ?\\band (?=${CUE})|[,;.] ?(?=${CUE})|(?<=day|tonight|tomorrow|today|noon|[ap]\\.?m\\.?|at \\d{1,2}) (?=${CUE})`, 'i'))
     .forEach(part => {
@@ -696,7 +706,7 @@ function handle(raw) {
   if (PHONE && /^(refresh|update|check|sync) (my |the )?(school |outlook |google )?calendars?[.!]?$/.test(t)) { PHONE.refreshCalendar(); syncGoogle(true); return speak(googleOn ? 'Checking your calendars.' : 'Checking your school calendar.'); }
   if (PHONE && /^(stop|don't|do not|quit|turn off|start|turn on|resume)\b.*\b(listen\w*|wait\w*|hey nigel)\b/.test(t) && /name|hey nigel/.test(t)) {
     wakeOn = /^(start|turn on|resume)/.test(t); localStorage.setItem('wake', wakeOn ? 'on' : 'off');
-    return speak(wakeOn ? 'Okay. Say "Hey Nigel" whenever I am charging.' : 'Okay, I stopped listening for my name. Press Speak when you need me.'); }
+    return speak(wakeOn ? 'Okay. Say "Hey Nigel" whenever my screen is on.' : 'Okay, I stopped listening for my name. Press Speak when you need me.'); }
   if (/^(show|open|see|pull up)( me)?( my| the| your)? calendar[.!]?$/.test(t)) { go('cal'); return speak('Here is your calendar.'); }
   if (/battery/.test(t) && !POCKET) return speak(`The battery is at ${batt.level} percent${batt.plug ? ' and charging' : ''}.`);
   if (/^(what|anything|do i have|show|read)/.test(t)) {
@@ -722,7 +732,7 @@ let mood = 'idle', moodUntil = 0, listening = false;
 let talkId = 0, player = null;
 function onSpoken(id) { if (id === talkId) moodUntil = 0; }
 let thinking = 0; // set after Stop, while the words are worked out
-/* Waiting for "Hey Nigel": only while charging, and not while he talks or other apps are listed. */
+/* Waiting for "Hey Nigel": whenever his screen is on (the user's choice), except on a nearly flat battery, while he talks, or while other apps are listed. */
 let wakeOn = !PHONE || localStorage.getItem('wake') !== 'off', attending = false, attendAfter = 0, woken = false;
 const ASKING = /\b(?:remind me|remember to|don't forget|schedule (?:a|an|my|the)\b|put .{1,60}\bon my (?:calendar|schedule|list)|what(?:'s| is) (?:on|next|my|today|tomorrow)|what do (?:i|you) have|do i have|anything (?:on|today|tomorrow)|cross off|check off|i(?:'m| am) (?:done|finished) with|i (?:need|have|want) to\b|how'?s your battery|stop listening|start listening)/i;
 /* The request that follows his name. Misheard names are fine if it is plainly a request; null means it was not for him. */
@@ -733,7 +743,7 @@ function request(text) {
 const MYNAME = /\bn(?:i|y|ai)\w{0,2}[gj]\w{0,2}l\w*/i;
 function attend() {
   if (!PHONE) return;
-  const want = wakeOn && batt.plug && !listening && Date.now() >= moodUntil && view !== 'apps';
+  const want = wakeOn && (batt.plug || batt.level > 10) && !listening && Date.now() >= moodUntil && view !== 'apps';
   if (want !== attending && !(want && Date.now() < attendAfter)) {
     const ok = PHONE.attend(want); attending = want && ok; if (want && !ok) attendAfter = Date.now() + 3000; }
   document.querySelectorAll('[data-ear]').forEach(e => e.hidden = !attending);

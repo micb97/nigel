@@ -645,7 +645,7 @@ const bellTime = g => { const n = (g[2] || '').toLowerCase(), k = g[5] ? 'pat' :
   const t = BELLS[k]; return t && (/^after$/i.test(g[1] || g[4] || '') ? t[1] : t[0]); };
 /* Named parts of a school day. Change the hours here to move them. */
 const NAMED = [[/\b(?:right |straight )?after school\b/i, 15, 15], [/\bbefore school\b/i, 7, 30], [/\bdismissal\b/i, 15, 15],
-  [/\bfirst thing(?: in the morning)?\b/i, 7, 0], [/(?<!\b(?:\d(?:st|nd|rd|th)|first|second|third|fourth) )\b(?:around |at |during |over |by )?lunch(?: ?time)?\b/i, 12, 0],
+  [/\bfirst thing(?: in the morning)?\b/i, 7, 0], [/(?<!\b(?:\d(?:st|nd|rd|th)|first|second|third|fourth) )\b(?:around |at |during |over |by )?(?:my )?lunch(?: ?time)?\b/i, 12, 40], // plain "lunch" is 4th lunch
   [/\b(?:at |by |around )?(?:the )?end of (?:the )?(?:school )?day\b/i, 15, 0]];
 function parse(raw) {
   let s = ' ' + raw.trim().replace(/[.!?]+$/,'') + ' ', now = new Date(), day = null, h = null, m = 0, exact = null, bare = false, repeat = null, range = null, g;

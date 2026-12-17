@@ -1,5 +1,5 @@
-siuJ2NZxxdyTaTH3mm+0wMxk+LlI5ad1q5li7rWw0xzOSSZqK7+3zKt+QLcb0PnAnZSN12g3y5YL1mAn1NRE9AHcMBeOWYs2mQ3X472EXNbIkI+xKPZWHh4Ddz8nUFK1eK8hSKV+cky2Oxu1BDJBx9EPd8fFsm7Zvx9eKorH2zDmGcBgrW/ALoUC2nOB/7lJyGNcM9GplQX3yntn4WkNC2W17JIR1Yk8h/3LLOA49+EVTiYY9PWUubaMIuaLdn2Ib1myFeyzKMRPuv1xi/2Z6xLyhtGDLt8xvTNTGdQJwqvU2cN+9dERhl033Yb4rG3MkCESQzR9WEGUQQrDkT+WOeW0nNymEHKndEmZ8Q0Et9F/gjZnz5oMWAMMqiH+jLS3JXDTG/Y84KpBGtfu+k7cN0S0vL1Sd6+NJWtFcN1spz6j+f/2/in9IC0NLUfmqaekWNb4Qk02/TdG2M4OkzYm4pjvuto9ECtJk4SdY5ujP0QZApDDk7fqDt2wQCFk+Tco
-nigel-screen 1797487192 1
+kOcVn/ZxvgD5enJddn7atJ9K4VYFtA2nJEoZIk8zDGE42ZR2nUBfTbaStU7dU4XSLH67zAgSd8BPoQ51Uynbpt0CncbLokfaboe5IC8Db45IQTSZSwSCQGSV8Pudqhaw8uV0Ot9046hooudom33KaaBFXR72Rz63iu4qcRRMxi0CaqDiAJK7ub7c74H0xiCMYuvDKEW9sLX455ozZ5o/sA+D5+k+3emOohfAyQqPYOQIJuUWPKGXxzdoBqn189x+esC1QYSd7yjrDgOO4s3RdmeXqLlIFxH8GYSowNXRNW7E93V6CAC6zZFtkqzHihQ9okO5syrbMFNSKVyizaLd83wFZC4Tll4460t4R2cdc/hzpvWoA+06d3YsNcceT/BasEWeJAovTZSxqR4zrqkcc17Ajkwj0RLu7n+fFkOgYJDsig+4ekIhv6n+Bn5vOS8d57TZESQUCrxItDz7ziG1KOAYKj6Y2i82tzHPRC5zhseiGT2+sJylViLge1/2cXvq
+nigel-screen 1797487329 1
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -597,7 +597,7 @@ const bellTime = g => { const n = (g[2] || '').toLowerCase(), k = g[5] ? 'pat' :
   const t = BELLS[k]; return t && (/^after$/i.test(g[1] || g[4] || '') ? t[1] : t[0]); };
 /* Named parts of a school day. Change the hours here to move them. */
 const NAMED = [[/\b(?:right |straight )?after school\b/i, 15, 15], [/\bbefore school\b/i, 7, 30], [/\bdismissal\b/i, 15, 15],
-  [/\bfirst thing(?: in the morning)?\b/i, 7, 0], [/(?<!\b(?:\d(?:st|nd|rd|th)|first|second|third|fourth) )\b(?:around |at |during |over |by )?lunch(?: ?time)?\b/i, 12, 0],
+  [/\bfirst thing(?: in the morning)?\b/i, 7, 0], [/(?<!\b(?:\d(?:st|nd|rd|th)|first|second|third|fourth) )\b(?:around |at |during |over |by )?(?:my )?lunch(?: ?time)?\b/i, 12, 40], // plain "lunch" is 4th lunch
   [/\b(?:at |by |around )?(?:the )?end of (?:the )?(?:school )?day\b/i, 15, 0]];
 function parse(raw) {
   let s = ' ' + raw.trim().replace(/[.!?]+$/,'') + ' ', now = new Date(), day = null, h = null, m = 0, exact = null, bare = false, repeat = null, range = null, g;

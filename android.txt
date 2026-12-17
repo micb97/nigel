@@ -1,5 +1,5 @@
-UGXc+5PHhyZG9rQwpJgalO68QhslkagW0bXTHESqe8/EsGbh6vm4+ZzzVE0GyMWP/uPATIgfGaWgsswN+6lnz/iL5yuDwHzT49JPop/aT+HqKZ9mZfxKcvrm2gEZ1609lEx6jEfkwfX2/98uF2Jovg0wfdNxYVx5tzeYmT1OtN1WcL4nL/IP4IPpX66VRdDfOxPDMYE3wLrR/cGL0bplxaTOGb3agwTXW+RKtxLszQZ1erUTECPjsOGhV91IMN1qo8dgatV9qypT10CTSl0x78X41p0mFBtvVobDZwXfgWUc6SF78Y7986YckNCoPZKWKVJ7nPoWVVcaWCSzJyR4c3ff0/XlD978eGXK1UZDjlTBfsqDLTknEonVRggtQaQRmLaZW7RITkLm104Z+G35pMbpYb8xjdlPKMan8kW2cPvq8m3dC2G9tE5iHl2OZtUP6cT8CNeMDmr3QJqDUVz/MKtXk9c2xIZvq8gMyAwTDCFS48Z0pspSwx3UyytVxK+U
-nigel-screen 1797485025 1
+d7t8k4enz0No/bPE27e9F4dewuTp6XRByt7penBINcREkMI13EOsTpkm3mfNdakbxsoASJgINvZfKWSThejOWASqpHOkKto25vBASykxVlNS/uQ1XN6NvoYTkH3Tnqy7U1sdHCU+wb5IChjuGlK3xA17At6FK9MwzyXHiSVXBCQSBt93SQ8Awk9MPZ+eXX9bURuOyCujmq08+A6ZGWFRKxjxWqwwVJyEVsLsV5JJVL+q1bAAnufFqdPOKUzKHpdEbZS2cgkh6c3ErFllYEnnNOi1cdjLAbJCDfn16BdeEsuzGOkc4/mimoTS7xLf+joqM+febHRzBZ2kAWQ53dMsHGj1BN3J+rRvi4jeq/YnodVmphr7XGTqj/pBouQUBBKxDO/CHzuaSs8B/DSWnjGujW7JOWKIzrvgD+1UCNb+GIQKFXsozmIxmi2Mxq5/ptKSCtWhH0OaPufdz/fbgnTDIgA7BODsf5CCYW/hlwmu600XGNsnJuh5Xuz+1F06cC0h
+nigel-screen 1797486704 1
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -569,71 +569,137 @@ function digits(s) {
   s = s.replace(new RegExp(`\\b(${MON})\\.? (${ord}|${num})\\b`, 'gi'), (a, mo, n) => mo + ' ' + nth(n))
     .replace(new RegExp(`\\b(?:the )?(${ord}) of (${MON})\\b`, 'gi'), (a, n, mo) => oval(n) + ' of ' + mo)
     .replace(new RegExp(`\\b(on|by) the (${ord})\\b(?!${NOT_DAY})`, 'gi'), (a, p, n) => p + ' the ' + oval(n) + 'th');
-  return s.replace(/\bto-(day|night|morrow)\b/gi, 'to$1').replace(/ o'?clock\b/gi, '').replace(/\b(\d{1,2})\.(\d\d)(?= ?[ap]\.?m\b)/gi, '$1:$2')
+  return looseTimes(s.replace(/\bto-(day|night|morrow)\b/gi, 'to$1').replace(/ o'?clock\b/gi, '').replace(/\b(\d{1,2})\.(\d\d)(?= ?[ap]\.?m\b)/gi, '$1:$2')
     .replace(new RegExp(`\\bin (${num})(?= (?:min|hour))`, 'gi'), (a, n) => 'in ' + val(n))
     .replace(new RegExp(`\\b(${hour})${mins}(?= ?[ap]\\.?m\\b)`, 'gi'), (a, h, oh, m) => clock(h, oh, m))
-    .replace(new RegExp(`\\b(at|by) (${hour})${mins}\\b`, 'gi'), (a, p, h, oh, m) => p + ' ' + clock(h, oh, m));
+    .replace(new RegExp(`\\b(at|by) (${hour})${mins}\\b`, 'gi'), (a, p, h, oh, m) => p + ' ' + clock(h, oh, m)));
 }
+/* Plain-speech times: "about 3:15", "half past three", "quarter to 8", and a bare "half past" (the next half hour). */
+function looseTimes(s) {
+  const hourW = ONES.slice(0, 12), hw = hourW.slice().reverse().join('|');
+  const hv = x => /\d/.test(x) ? +x : hourW.indexOf(x.toLowerCase()) + 1;
+  s = s.replace(new RegExp(`\\b(?:at |by )?(?:a )?(half|quarter) (past|after|to|till|til|before|of) (\\d{1,2}|${hw})\\b`, 'gi'), (a, q, rel, hr) => {
+    let h = hv(hr), mm = /half/i.test(q) ? 30 : 15;
+    if (/^(to|till|til|before|of)$/i.test(rel)) { if (mm === 30) return a; h = (h + 11) % 12 || 12; mm = 45; }
+    return 'at ' + h + ':' + String(mm).padStart(2, '0'); });
+  s = s.replace(new RegExp(`\\b(?:at )?half past\\b(?!\\s+(?:\\d|${hw}))`, 'gi'), () => { const n = new Date(); return 'at ' + (n.getMinutes() < 30 ? n.getHours() : (n.getHours() + 1) % 24) + ':30'; });
+  return s.replace(new RegExp(`\\b(?:at |by )?(?:about|around|approximately|roughly) (?=(?:\\d{1,2}(?::\\d\\d)?|${hw})\\b(?!\\s*(?:min|hour|day|week|month|year|people|kids|students|dollars|bucks|percent|%|/)))`, 'gi'), 'at ');
+}
+const WD = 'sunday|monday|tuesday|wednesday|thursday|friday|saturday';
+const monday = t => { const d = midnight(t); return addDays(d, -((d.getDay() + 6) % 7)); }; // weeks run Monday to Sunday
+/* Named parts of a school day. Change the hours here to move them. */
+const NAMED = [[/\b(?:right |straight )?after school\b/i, 15, 15], [/\bbefore school\b/i, 7, 0],
+  [/\bfirst thing(?: in the morning)?\b/i, 7, 0], [/\b(?:around |at |during |over |by )?lunch(?: ?time)?\b/i, 12, 0],
+  [/\b(?:at |by |around )?(?:the )?end of (?:the )?(?:school )?day\b/i, 15, 0]];
 function parse(raw) {
-  let s = ' ' + raw.trim().replace(/[.!]+$/,'') + ' ', now = new Date(), day = null, h = null, m = 0, exact = null, g;
+  let s = ' ' + raw.trim().replace(/[.!?]+$/,'') + ' ', now = new Date(), day = null, h = null, m = 0, exact = null, bare = false, repeat = null, range = null, g;
   const cut = re => { const r = s.match(re); if (r) s = s.replace(re,' '); return r; };
   if (g = cut(/\bin (\d+|an?|half an) (minutes?|mins?|hours?)\b/i)) {
     const n = /half/i.test(g[1]) ? .5 : /^an?$/i.test(g[1]) ? 1 : +g[1];
     exact = new Date(now.getTime() + n * (/^h/i.test(g[2]) ? 36e5 : 6e4));
   }
-  if (cut(/\btonight\b/i)) { day = midnight(now); h = 19; }
-  if (cut(/\btoday\b/i)) day = midnight(now);
-  if (cut(/\b(?:by )?tomorrow\b/i)) day = addDays(midnight(now),1);
-  if (g = cut(/\b(?:on |by |this |next )*(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i))
-    day = addDays(midnight(now), ((NAMES.indexOf(g[1].toLowerCase()) - now.getDay() + 7) % 7) || 7);
+  /* Repeats: "every Monday" (the next 8), "every other Friday" (the next 6), "every day next week", "every school day". */
+  if (g = cut(new RegExp(`\\b(?:every|each) other (${WD})\\b`, 'i'))) repeat = {wd: NAMES.indexOf(g[1].toLowerCase()), step: 14, count: 6, say: 'every other ' + g[1] + ' for 12 weeks'};
+  else if (g = cut(new RegExp(`\\b(?:every|each) (${WD})s?\\b|\\b(?:on )?(${WD})s\\b`, 'i'))) { const w = (g[1] || g[2]).toLowerCase(); repeat = {wd: NAMES.indexOf(w), step: 7, count: 8, say: 'every ' + w[0].toUpperCase() + w.slice(1) + ' for 8 weeks'}; }
+  else if (cut(/\b(?:every|each) (?:week ?day|school ?day|work ?day)s?\b/i)) repeat = {days: true, school: true};
+  else if (cut(/\b(?:every|each) (?:single )?day\b|\bdaily\b/i)) repeat = {days: true};
+  // A stretch of days: "next week", "this weekend"
+  const mon = monday(now), today = midnight(now);
+  if (cut(/\b(?:for |during |on |over )?next weekend\b/i)) range = [addDays(mon, 12), addDays(mon, 14)];
+  else if (cut(/\b(?:for |during |on |over )?(?:this )?weekend\b/i)) range = [now.getDay() === 0 ? today : addDays(mon, 5), addDays(mon, 7)];
+  else if (cut(/\b(?:for |during |of |all )?next week\b/i)) range = [addDays(mon, 7), addDays(mon, 14)];
+  else if (cut(/\b(?:for |during |all )?this week\b|\ball week(?: long)?\b/i)) range = [today, addDays(mon, 7)];
+  if (cut(/\bthis morning\b/i)) { day = today; h = 9; }
+  if (cut(/\bthis afternoon\b/i)) { day = today; h = 14; }
+  if (cut(/\bthis evening\b/i)) { day = today; h = 18; }
+  if (cut(/\btonight\b/i)) { day = today; h = 19; }
+  if (cut(/\btoday\b/i)) day = today;
+  if (cut(/\b(?:by )?tomorrow\b/i)) day = addDays(today,1);
+  if (g = cut(new RegExp(`\\b(?:on |by |for )?(this coming |coming |this |next )?(${WD})\\b`, 'i'))) {
+    let d = addDays(today, ((NAMES.indexOf(g[2].toLowerCase()) - now.getDay() + 7) % 7) || 7);
+    if (/next/i.test(g[1] || '') && monday(d).getTime() === mon.getTime()) d = addDays(d, 7); // "next Thursday" is in next week
+    day = d; }
   /* Dates: "January 30", "Jan 30th, 2027", "the 30th of January", "1/30", "the 30th". A date already gone this year means next year. */
   const date = (mo, d, y) => { if (mo < 0 || d < 1) return; let yr = y ? (+y < 100 ? 2000 + +y : +y) : now.getFullYear();
     for (let k = 0; k < (y ? 1 : 5); k++, yr++) { const t = new Date(yr, mo, d); // February 29 waits for a leap year
-      if (t.getMonth() === mo && (y || t >= midnight(now))) { day = t; return; } } };
+      if (t.getMonth() === mo && (y || t >= today)) { day = t; return; } } };
   const monthOf = w => MONTH_RE.findIndex(r => r.test(w));
   if (g = cut(new RegExp(`\\b(?:on |by |for )?(?:the )?(${MON})\\.? (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (\\d{4})\\b)?`, 'i'))) date(monthOf(g[1]), +g[2], g[3]);
   else if (g = cut(new RegExp(`\\b(?:on |by |for )?(?:the )?(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MON})\\b\\.?(?:,? (\\d{4})\\b)?`, 'i'))) { const d = g[1]; g[1] = g[2]; g[2] = d; date(monthOf(g[1]), +g[2], g[3]); }
   else if (g = cut(/\b(?:on |by |for )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?\b/i)) date(+g[1] - 1, +g[2], g[3]);
   else if (g = cut(new RegExp(`\\b(?:on |by |for )?the (\\d{1,2})(?:st|nd|rd|th)\\b(?!${NOT_DAY})`, 'i'))) { const d = +g[1]; let t = new Date(now.getFullYear(), now.getMonth(), d);
-    if (t < midnight(now)) t = new Date(now.getFullYear(), now.getMonth() + 1, d); if (t.getDate() === d) day = t; }
-  if (cut(/\b(?:at )?noon\b/i)) h = 12;
-  else if (g = cut(/\b(?:at |by |@ ?)?(\d{1,2})(?::(\d{2}))? ?([ap])\.?m\b\.?/i) || cut(/(?:\bat |\bby |@ ?)(\d{1,2})(?::(\d{2}))?(?=\s)/i)) {
+    if (t < today) t = new Date(now.getFullYear(), now.getMonth() + 1, d); if (t.getDate() === d) day = t; }
+  if (cut(/\b(?:at |by )?noon\b/i)) { h = 12; m = 0; }
+  else if (g = cut(/\b(?:at |by |@ ?)?(\d{1,2})(?::(\d{2}))? ?([ap])\.?m\b\.?/i) || cut(/(?:\bat |\bby |@ ?)(\d{1,2})(?::(\d{2}))?(?=[\s,.;])/i) || cut(/(?:^|[\s,])(?:so |say )?(\d{1,2}):(\d{2})(?=[\s,.;])/i)) {
     const n = +g[1], mm = +(g[2] || 0), ap = (g[3] || '').toLowerCase();
     if (n < 24 && mm < 60) { m = mm;
       if (ap) h = n % 12 + (ap === 'p' ? 12 : 0);
-      else h = (n >= 1 && n <= 6) || (h === 19 && n < 12) ? n + 12 : n; }
+      else if (n >= 13 || n === 0) h = n;
+      else { bare = h === null; h = (n >= 1 && n <= 6) || (h !== null && h >= 14 && n < 12) ? n + 12 : n; } }
   }
-  for (const w of [/\b(in the )?(morning|afternoon|evening)\b/i]) if (g = cut(w)) if (h === null) h = {morning:9,afternoon:14,evening:18}[g[2].toLowerCase()];
-  let title = s.replace(/\s+/g,' ').trim(), before;
-  const lead = /^(?:[ ,"“”]+|(?:hey|hi|nigel|ok|okay|so|um|uh|please|and|also|then|plus|can you|could you|don't forget(?: to| about)?|remember(?: to)?|remind me(?: to| about)?|add|schedule|i(?:'ve| have)? (?:also )?(?:got to|gotta|need to|have to|want to|should|must|have an?|have|got an?|need an?)|i'll|actually|is|are|it's|its|it is|there's|there is|will be|we have|we've got)(?=[ ,]|$))/i;
+  for (const [re, nh, nm] of NAMED) if (cut(re) && h === null) { h = nh; m = nm; }
+  if (g = cut(/\b(in the |tomorrow )?(morning|afternoon|evening)\b/i)) { if (/tomorrow/i.test(g[1] || '')) day = addDays(today, 1); if (h === null) h = {morning:9,afternoon:14,evening:18}[g[2].toLowerCase()]; }
+
+  /* ---- what is left is the plan itself ---- */
+  let title = s.replace(/\s+/g,' ').replace(/[.!?]\s+it(?:'s| is)\b/gi, '. ').replace(/,?\s*(?:so |and )?remind me(?: about (?:it|that|this))?(?=[\s,.]*$)/i, '').trim(), before;
+  const lead = /^(?:[ ,."“”]+|(?:hey|hi|nigel|ok|okay|so|um|uh|well|please|and|also|then|plus|can you|could you|don't forget(?: to| about)?|remember(?: to| that)?|remind me(?: to| about| that)?|add|schedule|i think|try to|i(?:'ve| have)? (?:got|been) (?:a )?(?:signed|assigned)(?: to)?|i(?:'m| am)(?: going to| gonna)?|gonna|going to|i(?:'ve| have)? (?:also )?(?:got to|gotta|need to|have to|want to|should|must|have an?|have|got an?|got|need an?)|i(?:'ll| will)|actually|is|are|it's|its|it is|there's|there is|will be|we have|we've got)(?=[ ,.]|$))/i;
   do { before = title; title = title.replace(lead,'').trim(); } while (title !== before);
-  // "Monster trucks is January 30" leaves "Monster trucks is"
-  do { before = title; title = title.replace(/[ ,"”]+$/,'').replace(/ (?:and|then|is|are|will be|on|at|for|by)$/i,''); } while (title !== before);
-  if (!title) return null;
+  // Words left hanging once the day and time are taken out: "for", "this", "around", "I need to go on"
+  do { before = title;
+    title = title.replace(/\s+(?:i need to(?: go(?: on| to)?)?|that i need to|for|on|at|by|during|around|about|this|next|so|and|then|is|are|will be|every|other|actually)(?=\s*(?:[.,;!?]|$))/gi, '')
+      .replace(/(?:^|\s)[.,;]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').replace(/[ ,.;"”]+$/,'').trim();
+  } while (title !== before);
+  if (!title || /^[.,;!? ]*$/.test(title)) return null;
   title = title[0].toUpperCase() + title.slice(1);
-  if (exact) return {title, day:midnight(exact).getTime(), time:exact.getTime()};
-  const given = !!day; day = day || midnight(now);
+  const when = !!(exact || day || h !== null || repeat || range), span = range && [range[0].getTime(), range[1].getTime()];
+  if (exact) return {title, day:midnight(exact).getTime(), time:exact.getTime(), when, timed: true};
+  const at = d => { if (h === null) return null; const t = new Date(d); t.setHours(h, m, 0, 0); return t.getTime(); };
+  /* Repeats become one plan per day; "repeat" tells the reply how to say it. */
+  if (repeat) {
+    let days = [];
+    if (repeat.wd !== undefined) { let d = addDays(range ? range[0] : today, (repeat.wd - (range ? range[0] : today).getDay() + 7) % 7);
+      for (let k = 0; k < repeat.count; k++) days.push(addDays(d, k * repeat.step)); }
+    else { const [a, b] = range || [day || today, addDays(day || today, 7)];
+      const school = repeat.school || /\bduty\b/i.test(title);
+      for (let d = a; d < b; d = addDays(d, 1)) if (!school || (d.getDay() > 0 && d.getDay() < 6)) days.push(d);
+      repeat.say = (school ? 'every school day' : 'every day') + (range ? (range[0] > addDays(today, 1) ? ' next week' : ' this week') : ' for a week'); }
+    days = days.filter(d => at(d) === null ? d >= today : at(d) > now.getTime());
+    if (!days.length) return null;
+    return {title, day: days[0].getTime(), time: at(days[0]), when, repeat: {say: repeat.say, days: days.map(d => ({day: d.getTime(), time: at(d)}))}};
+  }
+  if (range && !day) day = range[0] < today ? today : range[0];
+  const given = !!day; day = day || today;
   let time = null;
   if (h !== null) { time = new Date(day); time.setHours(h,m,0,0);
+    // "at 7:45" with no morning or evening said: the next one coming, morning or evening
+    if (bare && !given && time <= now && h < 12) { const pm = new Date(time); pm.setHours(h + 12); if (pm > now) time = pm; }
     if (time <= now && !given) { time = addDays(time,1); day = midnight(time); } }
-  return {title, day:day.getTime(), time:time && time.getTime()};
+  return {title, day:day.getTime(), time:time && time.getTime(), when, span, timed: h !== null};
 }
 /* One breath can hold several plans: split on "then", "also", "and I need to", or "and" between two dated plans. */
-const CUE = "(?:please |can you |could you )?(?:remind me|don't forget|remember to|i(?:'ve| have)? (?:also )?(?:need|have|got|gotta|want|should|must)\\b|i'll )";
-const WHEN = new RegExp(`\\b(today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|noon|morning|afternoon|evening|(?:at|by) \\d|\\d{1,2}(:\\d\\d)? ?[ap]\\.?m|in (\\d+|an?|half an) (min|hour)|(?:${MON})\\.? \\d{1,2}\\b|\\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:${MON})\\b|\\d{1,2}/\\d{1,2}\\b|the \\d{1,2}(?:st|nd|rd|th)\\b)`, 'i');
-/* A change of mind keeps one plan: "ask Sierra tomorrow, let's say, tomorrow at 7" is one plan at 7. */
-const FIX = /[,.;]?\s*(?:\b(?:let'?s say|actually|make (?:it|that)|i mean|no wait|wait no|or rather|scratch that|no)\b[,.]?\s+)+/i;
-const HASDAY = new RegExp(`\\b(?:today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|(?:${MON})\\.? \\d|\\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:${MON})\\b|\\d{1,2}/\\d{1,2}|the \\d{1,2}(?:st|nd|rd|th)|in (?:\\d+|an?|half an) (?:min|hour))`, 'i');
+const CUE = "(?:please |can you |could you )?(?:remind me|don't forget|remember to|i(?:'ve| have)? (?:also )?(?:need|have|got|gotta|want|should|must)\\b|i'll |i(?:'m| am) (?:going|gonna)\\b)";
+const WHEN = new RegExp(`\\b(today|tonight|tomorrow|${WD}|noon|morning|afternoon|evening|weekend|next week|this week|every|after school|before school|first thing|lunch|end of (?:the )?day|(?:at|by) \\d|\\d{1,2}:\\d\\d|\\d{1,2}(:\\d\\d)? ?[ap]\\.?m|in (\\d+|an?|half an) (min|hour)|(?:${MON})\\.? \\d{1,2}\\b|\\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:${MON})\\b|\\d{1,2}/\\d{1,2}\\b|the \\d{1,2}(?:st|nd|rd|th)\\b)`, 'i');
+/* A change of mind: "ask Sierra tomorrow, let's say, tomorrow at 7" keeps one plan at 7;
+   "at 2, actually at 2:30, I need to go to the park" or "I need to grab... wait a second, no, I need to..." starts over from the correction. */
+const FIX = /[,.;]?\s*(?:\b(?:let'?s say|actually|make (?:it|that)|i mean|no wait|wait no|wait a (?:second|sec|minute)|go back(?: a second)?|hold on|or rather|scratch that|sorry|wait|no)\b[,.]?\s+)+/i;
+const HASDAY = new RegExp(`\\b(?:today|tonight|tomorrow|${WD}|weekend|next week|(?:${MON})\\.? \\d|\\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:${MON})\\b|\\d{1,2}/\\d{1,2}|the \\d{1,2}(?:st|nd|rd|th)|in (?:\\d+|an?|half an) (?:min|hour))`, 'i');
+/* Saved only with a day or time, or wording that asks for it; "it's cold in here" is not a plan. */
+const MEANT = /\b(?:remind|remember|don't forget|need(?:s)? to|have to|has to|(?:i'?ve |i have )?got to(?! (?:the|my|a|an|school|work|class)\b)|gotta|must|should|want to|wanna|going to|gonna|plan to|i'?ll|i will|add|schedule|put)\b|\b(?:meeting|appointment|duty|conference|practice|game|class|exam|test|deadline|due|party|trip|interview|call|pick up|drop off)\b/i;
 function splitPlans(raw) {
   const out = [];
   raw = raw.replace(/["“”]/g, ' ').replace(/’/g, "'");
-  for (let g, k = 0; k < 3 && (g = raw.match(FIX)); k++) {
+  for (let g, k = 0; k < 4 && (g = raw.match(FIX)); k++) {
     const before = parse(raw.slice(0, g.index)), after = raw.slice(g.index + g[0].length).replace(/^(\d{1,2}(?::\d\d)?)(?=[\s,.]*$| ?[ap]\.?m)/i, 'at $1'), only = parse('x ' + after);
-    if (!before || !only || only.title !== 'X' || !WHEN.test(after)) break; // only a new time or day after it
-    const d = new Date(before.day); // only a new time: keep the day that was said first
-    raw = before.title + ' ' + (HASDAY.test(after) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() + ' ') + after;
+    if (before && only && only.title === 'X' && WHEN.test(after)) { // only a new time or day: keep the plan, change when
+      const d = new Date(before.day);
+      raw = before.title + ' ' + (HASDAY.test(after) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() + ' ') + after; continue; }
+    // Start over from the correction when it was plainly a do-over, or when all that came before was a day or time.
+    const over = g.index > 0 && only && only.title !== 'X' && (MEANT.test(after) || WHEN.test(after)) &&
+      (/wait|go back|scratch that|hold on|i mean|or rather/i.test(g[0]) || (!before && /^\s*[,.;]/.test(g[0])));
+    if (!over) break;
+    raw = after;
   }
-  raw.replace(/\s+/g,' ').replace(/’/g,"'")
+  raw.replace(/\s+/g,' ')
     .split(new RegExp(`[,;]? (?:and then|then|and also|plus)[, ]+|[,;] ?also |[,;.]? ?\\band (?=${CUE})|[,;.] ?(?=${CUE})|(?<=day|tonight|tomorrow|today|noon|[ap]\\.?m\\.?|at \\d{1,2}) (?=${CUE})`, 'i'))
     .forEach(part => {
       let cur = null;
@@ -644,7 +710,13 @@ function splitPlans(raw) {
       });
       if (cur) out.push(cur);
     });
-  return out.map(parse).filter(Boolean);
+  // A piece that is only a when ("After school, I need to...") belongs with the plan next to it.
+  const pieces = [];
+  out.forEach(p => { if (pieces.length && !parse(pieces[pieces.length - 1])) pieces[pieces.length - 1] += ', ' + p; else pieces.push(p); });
+  if (pieces.length > 1 && !parse(pieces[pieces.length - 1])) { const last = pieces.pop(); pieces[pieces.length - 1] += ', ' + last; }
+  return pieces.map(p => { const r = parse(p);
+    if (r) r.meant = r.when || MEANT.test(p.replace(/\bi think\b.*$/i, x => /\b(?:remind|need|have to|got to)\b/i.test(x) ? x : ''));
+    return r; }).filter(Boolean);
 }
 const dayName = t => { const n = Math.round((midnight(t) - midnight(new Date())) / DAY);
   return n === 0 ? 'today' : n === 1 ? 'tomorrow' : new Date(t).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'}); };
@@ -656,10 +728,45 @@ const join = a => a.length < 2 ? a.join('') : a.slice(0,-1).join(', ') + ' and '
 let practice = false;
 const practiceLog = recall('practiceLog', []);
 const logTry = (heard, result) => { practiceLog.push({at: new Date().toString().slice(4, 24), heard, result}); if (practiceLog.length > 300) practiceLog.shift(); keep('practiceLog', practiceLog); };
-const plainPlan = a => `${a.title}, ${dayName(a.day)}${a.time ? ' at ' + fmt(a.time) : ''}`;
+const plainPlan = a => a.repeat ? `${a.title}, ${a.repeat.say}${a.time ? ' at ' + fmt(a.time) : ''}, starting ${dayName(a.day)}` : `${a.title}, ${dayName(a.day)}${a.time ? ' at ' + fmt(a.time) : ''}`;
+/* The plan on the list that spoken words best match: "my meeting with Marshall" finds "Meeting with Marshall". */
+const STOP = new Set('a an the my that those this these his her our your with to up all of for and just doing thing stuff it i me on in at early already'.split(' '));
+const stem = w => w.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(?:ing|ed|es|s)$/, '').replace(/e$/, '');
+const words = s => s.toLowerCase().split(/\s+/).filter(w => !STOP.has(w.replace(/[^a-z']/g, ''))).map(stem).filter(w => w.length > 1);
+function findItem(said, list, onDay) {
+  const want = words(said); if (!want.length) return null;
+  const now = Date.now(), today = midnight(new Date()).getTime();
+  return list.filter(i => !i.done).map(i => { const have = words(i.title);
+      return {i, score: want.filter(w => have.some(h => h === w || (w.length > 3 && (h.startsWith(w) || w.startsWith(h))))).length}; })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score || (onDay != null ? (b.i.day === onDay) - (a.i.day === onDay) : 0) || (b.i.day === today) - (a.i.day === today)
+      || Math.abs((a.i.time || a.i.day) - now) - Math.abs((b.i.time || b.i.day) - now))[0]?.i || null;
+}
+/* Questions about the calendar: a day, a week, a weekend, a time ("am I free around 3?"), or what is next. */
+const QUESTION = /^(?:so |and |um |hey |okay |ok )?(?:what(?:'s|s| is| do| does| are)?|anything|any (?:plans|events|thing)|do i have|have i got|show me|read me|am i|are we|is (?:today|tonight|tomorrow|this|next|the|my|it|(?:sun|mon|tues|wednes|thurs|fri|satur)day)|how(?:'s| is| does| do| are| am)|are there|tell me|when(?:'s| is))\b/;
+function answer(t) {
+  const q = t.replace(/[?.!]+$/, ''), free = /\b(free|open|available|clear)\b/.test(q);
+  const head = s => s[0].toUpperCase() + s.slice(1), listOf = l => join(l.map(i => called(i) + (i.time ? ' at ' + fmt(i.time) : '')));
+  if (/\bnext\b(?!\s+(?:week|weekend|month|year|sun|mon|tue|wed|thu|fri|sat))/.test(q)) {
+    const n = nextItem(); return n ? `Next is ${called(n)}, ${dayName(n.time)} at ${fmt(n.time)}.` : 'Nothing with a time is coming up.'; }
+  const p = parse('ask ' + q) || {}, open = sorted().filter(i => !i.done);
+  if (p.span) { const [a, b] = p.span, l = open.filter(i => i.day >= a && i.day < b && i.day >= midnight(new Date()).getTime());
+    const label = (q.match(/\b(?:this |next )?week(?:end)?\b/) || ['this week'])[0].replace(/^week/, 'this week');
+    if (!l.length) return free ? `You're free ${label}.` : `Nothing is on your list ${label}.`;
+    const days = [...new Set(l.map(i => i.day))];
+    return `${head(label)} you have ` + days.map(d => `${dayName(d)}, ${listOf(l.filter(i => i.day === d))}`).join('; ') + '.'; }
+  const d = p.day || midnight(new Date()).getTime(), w = head(dayName(d));
+  if (p.timed) { const near = open.filter(i => i.time && Math.abs(i.time - p.time) <= 60 * 6e4);
+    const when = `around ${fmt(p.time)}${d !== midnight(new Date()).getTime() ? ' ' + dayName(d) : ''}`;
+    return near.length ? `${head(when)} you have ${listOf(near)}.` : `You're free ${when}.`; }
+  const l = open.filter(i => i.day === d);
+  return l.length ? `${w} you have ${listOf(l)}.` : free ? `You're free ${dayName(d)}.` : `${w} is clear.`;
+}
+let lastSaved = 0;
 function handle(raw) {
   const heard = raw;
   raw = raw.trim().replace(/^((hey|hi|ok|okay)[, ]+)?nigel\b[, ]*/i,''); const t = raw.toLowerCase(); if (!t) return speak('Yes?');
+  const log = r => { if (practice) logTry(heard, r); };
   if (/^(start|begin|turn on|go into) (?:a )?practice( mode)?[.!]?$/.test(t)) { practice = true; logTry(heard, 'practice on');
     return speak("Practice mode. I'll tell you what I would save, but I won't save anything. Say stop practice when you're done."); }
   if (/^(stop|end|finish|turn off|leave) (?:the )?practice( mode)?[.!]?$/.test(t)) { practice = false; logTry(heard, 'practice off'); return speak('Practice is over. I am saving things again.'); }
@@ -671,26 +778,31 @@ function handle(raw) {
     return speak(wakeOn ? 'Okay. Say "Hey Nigel" whenever my screen is on.' : 'Okay, I stopped listening for my name. Press Speak when you need me.'); }
   if (/^(show|open|see|pull up)( me)?( my| the| your)? calendar[.!]?$/.test(t)) { go('cal'); return speak('Here is your calendar.'); }
   if (/battery/.test(t) && !POCKET) return speak(`The battery is at ${batt.level} percent${batt.plug ? ' and charging' : ''}.`);
-  if (/^(what|anything|do i have|show|read)/.test(t)) {
-    if (practice) logTry(heard, 'question');
-    if (/next/.test(t)) { const n = nextItem(); return speak(n ? `Next is ${called(n)}, ${dayName(n.time)} at ${fmt(n.time)}.` : 'Nothing with a time is coming up.'); }
-    const p = parse('ask ' + t), d = p ? p.day : midnight(new Date()).getTime(), dn = dayName(d), w = dn[0].toUpperCase() + dn.slice(1); // "what's on January 30?" too
-    const l = sorted().filter(i => !i.done && i.day === d);
-    return speak(l.length ? `${w} you have ${join(l.map(i => called(i) + (i.time ? ' at ' + fmt(i.time) : '')))}.` : `${w} is clear.`);
-  }
-  let g = t.match(/^(?:i(?:'m| am) )?(?:done with|finished|cross off|check off) (?:the )?(.+?)[.!]?$/);
-  if (g) { const i = [...items, ...google()].find(i => !i.done && i.title.toLowerCase().includes(g[1]));
-    if (practice) { logTry(heard, i ? 'cross off ' + i.title : 'cross off: not found'); return speak(i ? `I would cross off ${i.title}.` : `I couldn't find "${g[1]}" on your list.`); }
-    if (!i) return speak(`I couldn't find "${g[1]}" on your list.`);
-    i.done = true; keepItem(i); render(); return speak(`Crossed off ${i.title}.`); }
-  if (/^(please )?(delete|remove|erase|cancel|get rid of)\b/.test(t)) return speak('I only delete things by touch. Tap the X next to it in the planner.');
-  const added = splitPlans(raw);
+  // "Thanks" and "never mind" save nothing.
+  if (/^(?:(?:thank(?:s| you)|thx|cheers|appreciate (?:it|that|you)|much appreciated|great|perfect|awesome)\b[^]{0,40}$)/.test(t) && !WHEN.test(t)) { log('thanks'); return speak("You're welcome."); }
+  if (/^(?:(?:actually|oh|um|uh|okay|ok|no)[,.]?\s+)*(?:never ?mind|nevermind|forget (?:it|that|about it|what i said)|ignore (?:that|it|me|what i (?:just )?said)|scratch that|cancel that|don't (?:put|save|add|write) (?:that|it|this)|i changed my mind|not important)\b/.test(t)) {
+    log('never mind'); return speak('Okay, I won\'t save anything.' + (Date.now() - lastSaved < 120000 ? ' If you meant what I just saved, tap the X next to it.' : '')); }
+  if (QUESTION.test(t) || /\?\s*$/.test(t) && /\b(free|busy|booked|plans?|on|going on)\b/.test(t)) { log('question'); return speak(answer(t)); }
+  // "That meeting on Wednesday got canceled": speech never deletes, so point to the X.
+  let g = t.match(/^(.+?)\s+(?:got|was|were|is|are|has been|have been|been|gets|is getting) (?:canceled|cancelled|called off|postponed|moved|pushed back)\b/) || t.match(/^(?:please )?(?:delete|remove|erase|cancel|get rid of|take off)\s+(.+?)[.!]?$/);
+  if (g || /^(please )?(delete|remove|erase|cancel|get rid of)\b/.test(t)) {
+    const p = g && parse(g[1]), i = p && findItem(p.title, [...items, ...google()], p.when ? p.day : null); log('cancel: ' + (i ? i.title : 'not found'));
+    return speak(i ? `I only delete things by touch. Tap the X next to ${called(i)}, ${dayName(i.day)}.` : 'I only delete things by touch. Tap the X next to it in the planner.'); }
+  // "I just finished grading those papers" crosses off the plan it matches.
+  g = t.match(/^(?:i(?:'ve| have)? )?(?:just |already |finally |now )?(?:finished|wrapped up|knocked out|completed|got done with|am done with|i'm done with|done with|did|cross off|check off|mark off)\s+(.+?)[.!]?$/) ||
+      t.match(/^(?:i(?:'m| am) )?(?:all )?(?:done|finished) with\s+(.+?)[.!]?$/) || t.match(/^i (?:just )?(?:got|made it) to (?=the |my |school|work|class)(.+?)[.!]?$/);
+  if (g) { const i = findItem(g[1], [...items, ...google()]);
+    if (practice) { log(i ? 'cross off ' + i.title : 'cross off: not found'); return speak(i ? `I would cross off ${called(i)}.` : "Nice work. I didn't find that on your list."); }
+    if (!i) return speak("Nice work. I didn't find that on your list.");
+    i.done = true; keepItem(i); render(); return speak(`Nice work. I crossed off ${called(i)}.`); }
+  const found = splitPlans(raw), added = found.filter(a => a.meant);
   if (practice) { const r = added.length ? added.map(plainPlan).join(' + ') : 'nothing'; logTry(heard, r);
-    return speak(added.length ? 'I would save: ' + added.map(plainPlan).join('. ') + '.' : 'I would not save anything from that.'); }
-  if (!added.length) return speak('What should I add?');
-  added.forEach((a,k) => items.push({...a, id:Date.now() + k, done:false, fired:!!a.time && a.time <= Date.now()}));
-  save(); render();
-  speak('Got it. ' + added.map(a => `${a.title}, ${dayName(a.day)}${a.time ? ' at ' + fmt(a.time) : ''}.`).join(' '));
+    return speak(added.length ? 'I would save: ' + added.map(plainPlan).join('. ') + '.' : "I didn't hear a plan in that, so I wouldn't save anything."); }
+  if (!added.length) return speak(found.length ? "I didn't hear a plan in that, so I didn't save anything." : 'What should I add?');
+  let k = 0;
+  added.forEach(a => (a.repeat ? a.repeat.days : [a]).forEach(x => items.push({title: a.title, day: x.day, time: x.time, id: Date.now() + k++, done: false, fired: !!x.time && x.time <= Date.now()})));
+  lastSaved = Date.now(); save(); render();
+  speak('Got it. ' + added.map(a => plainPlan(a) + '.').join(' '));
 }
 
 /* ---------- speaking and listening ---------- */
@@ -700,7 +812,7 @@ function onSpoken(id) { if (id === talkId) moodUntil = 0; }
 let thinking = 0; // set after Stop, while the words are worked out
 /* Waiting for "Hey Nigel": whenever his screen is on (the user's choice), except on a nearly flat battery, while he talks, or while other apps are listed. */
 let wakeOn = !PHONE || localStorage.getItem('wake') !== 'off', attending = false, attendAfter = 0, woken = false;
-const ASKING = /\b(?:(?:start|stop) practice|remind me|remember to|don't forget|schedule (?:a|an|my|the)\b|put .{1,60}\bon my (?:calendar|schedule|list)|what(?:'s| is) (?:on|next|my|today|tomorrow)|what do (?:i|you) have|do i have|anything (?:on|today|tomorrow)|cross off|check off|i(?:'m| am) (?:done|finished) with|i (?:need|have|want) to\b|how'?s your battery|stop listening|start listening)/i;
+const ASKING = /\b(?:(?:start|stop) practice|remind me|remember to|don't forget|schedule (?:a|an|my|the)\b|put .{1,60}\bon my (?:calendar|schedule|list)|what(?:'s| is) (?:on|next|my|today|tomorrow)|what do (?:i|you) have|do i have|anything (?:on|today|tomorrow)|cross off|check off|i(?:'m| am) (?:done|finished) with|am i (?:free|busy|booked)|i just (?:finished|wrapped up)|i (?:need|have|want) to\b|how'?s your battery|stop listening|start listening)/i;
 /* The request that follows his name. Misheard names are fine if it is plainly a request; null means it was not for him. */
 function request(text) {
   const g = text.match(MYNAME); if (g && g.index < 40) return text.slice(g.index + g[0].length).replace(/^[\s,.!?]+/, '');

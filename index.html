@@ -635,9 +635,17 @@ function looseTimes(s) {
 }
 const WD = 'sunday|monday|tuesday|wednesday|thursday|friday|saturday';
 const monday = t => { const d = midnight(t); return addDays(d, -((d.getDay() + 6) % 7)); }; // weeks run Monday to Sunday
+/* The bell schedule: [start, end] of each period, lunch and PAT. Periods run in pairs (1st/2nd share 8:15-9:38). */
+const BELLS = {}, ORDW = '(1st|2nd|3rd|4th|5th|6th|7th|8th|first|second|third|fourth|fifth|sixth|seventh|eighth)';
+[[1, 2, [8, 15], [9, 38]], [3, 4, [9, 44], [11, 7]], [5, 6, [11, 13], [13, 5]], [7, 8, [13, 52], [15, 15]]].forEach(([a, b, s, e]) => { BELLS[a + ' period'] = BELLS[b + ' period'] = [s, e]; });
+[[[11, 13], [11, 38]], [[11, 42], [12, 7]], [[12, 11], [12, 36]], [[12, 40], [13, 5]]].forEach((t, k) => { BELLS[(k + 1) + ' lunch'] = t; });
+BELLS.pat = [[13, 11], [13, 46]];
+const BELL = new RegExp(`\\b(?:(during|in|at|by|before|after|for) )?(?:the )?${ORDW} (period|lunch)\\b|\\b(during|at|in|by|before|after) (pat)\\b`, 'i');
+const bellTime = g => { const n = (g[2] || '').toLowerCase(), k = g[5] ? 'pat' : (/^\d/.test(n) ? n[0] : 'first second third fourth fifth sixth seventh eighth'.split(' ').indexOf(n) + 1) + ' ' + g[3].toLowerCase();
+  const t = BELLS[k]; return t && (/^after$/i.test(g[1] || g[4] || '') ? t[1] : t[0]); };
 /* Named parts of a school day. Change the hours here to move them. */
-const NAMED = [[/\b(?:right |straight )?after school\b/i, 15, 15], [/\bbefore school\b/i, 7, 0],
-  [/\bfirst thing(?: in the morning)?\b/i, 7, 0], [/\b(?:around |at |during |over |by )?lunch(?: ?time)?\b/i, 12, 0],
+const NAMED = [[/\b(?:right |straight )?after school\b/i, 15, 15], [/\bbefore school\b/i, 7, 30], [/\bdismissal\b/i, 15, 15],
+  [/\bfirst thing(?: in the morning)?\b/i, 7, 0], [/(?<!\b(?:\d(?:st|nd|rd|th)|first|second|third|fourth) )\b(?:around |at |during |over |by )?lunch(?: ?time)?\b/i, 12, 0],
   [/\b(?:at |by |around )?(?:the )?end of (?:the )?(?:school )?day\b/i, 15, 0]];
 function parse(raw) {
   let s = ' ' + raw.trim().replace(/[.!?]+$/,'') + ' ', now = new Date(), day = null, h = null, m = 0, exact = null, bare = false, repeat = null, range = null, g;
@@ -685,6 +693,8 @@ function parse(raw) {
       else if (n >= 13 || n === 0) h = n;
       else { bare = h === null; h = (n >= 1 && n <= 6) || (h !== null && h >= 14 && n < 12) ? n + 12 : n; } }
   }
+  /* The bell schedule: "during 5th period", "after 3rd period", "at PAT", "2nd lunch". The words stay in the title (5th and 6th share a time). */
+  if (h === null && (g = s.match(BELL)) && bellTime(g)) [h, m] = bellTime(g);
   for (const [re, nh, nm] of NAMED) if (cut(re) && h === null) { h = nh; m = nm; }
   if (g = cut(/\b(in the |tomorrow )?(morning|afternoon|evening)\b/i)) { if (/tomorrow/i.test(g[1] || '')) day = addDays(today, 1); if (h === null) h = {morning:9,afternoon:14,evening:18}[g[2].toLowerCase()]; }
 

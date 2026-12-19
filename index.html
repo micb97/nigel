@@ -313,7 +313,7 @@ setInterval(nextAlert, 400);
 const forPhone = () => JSON.stringify(silent() ? items.map(i => i.time ? Object.assign({}, i, {time:null, held:i.time}) : i) : items);
 items.forEach(i => { if (i.held) { i.time = i.held; delete i.held; } });
 /* Each desk phone keeps its own marker there too, saying whether it is silenced, so the iPhone can tell which ones have done it. */
-const DESK = ['S8', 'A16'], ME = POCKET ? '' : /SM-G95/.test(navigator.userAgent) ? 'S8' : /SM-A166/.test(navigator.userAgent) ? 'A16' : '';
+const DESK = ['S8', 'A16', 'A13'], ME = POCKET ? '' : /SM-G95/.test(navigator.userAgent) ? 'S8' : /SM-A166/.test(navigator.userAgent) ? 'A16' : /SM-A135/.test(navigator.userAgent) ? 'A13' : '';
 const isMark = uid => uid === QUIET || /^phone-/.test(uid);
 let phones = recall('phones', {}); // what each one last said: true when silenced
 const late = () => DESK.filter(n => quiet.on ? phones[n] !== true : phones[n] === true);

@@ -1,5 +1,5 @@
-kOcVn/ZxvgD5enJddn7atJ9K4VYFtA2nJEoZIk8zDGE42ZR2nUBfTbaStU7dU4XSLH67zAgSd8BPoQ51Uynbpt0CncbLokfaboe5IC8Db45IQTSZSwSCQGSV8Pudqhaw8uV0Ot9046hooudom33KaaBFXR72Rz63iu4qcRRMxi0CaqDiAJK7ub7c74H0xiCMYuvDKEW9sLX455ozZ5o/sA+D5+k+3emOohfAyQqPYOQIJuUWPKGXxzdoBqn189x+esC1QYSd7yjrDgOO4s3RdmeXqLlIFxH8GYSowNXRNW7E93V6CAC6zZFtkqzHihQ9okO5syrbMFNSKVyizaLd83wFZC4Tll4460t4R2cdc/hzpvWoA+06d3YsNcceT/BasEWeJAovTZSxqR4zrqkcc17Ajkwj0RLu7n+fFkOgYJDsig+4ekIhv6n+Bn5vOS8d57TZESQUCrxItDz7ziG1KOAYKj6Y2i82tzHPRC5zhseiGT2+sJylViLge1/2cXvq
-nigel-screen 1797487329 1
+cCJjk9coAfL+KHjZxVRmNnHWj242uGKfk4EcHaAqEHr4AL2CMUdDKrKoDjtyujzgV0cSImCY5ntgpntx94goH+UmhLQ9gEeIgQFHd1YSI2YrBmy+MNWucpP60Jws9GEr0PRkK6bk8Umy4En00B64jceLDks7+ZxSVFm33HrI60+N8HlPBmshlaZ4spHRFddrsyq3kWMUvR+4DHFudN7+A7JcMY3TigWxLabnebu/8qIbkYYyqsJB/vZmYL3opkRK8VE+jHEeP+sLqY1CA3XdrEpMX6H5Sj2i6k2uYc245KaBje51NUUAnYiKVHA+Fk1ND87a1V96OzunTK99Q5ghAEXYCGHKqhRA2IEYy3crmifayYdJr2tbU56GmaMmLVfA3Jid3zQbWoit/q4EuHuHcSrkP+YfMYnaIqsf1GJktX4kjFYngj8uEb2kWjJKh0rh3J9JTnU2mON80A4plA61v0dGZobjO/1xbBKqt9jpIMCGEnyIcUkr9f/otnd8P9yc
+nigel-screen 1797693264 1
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -265,7 +265,7 @@ setInterval(nextAlert, 400);
 const forPhone = () => JSON.stringify(silent() ? items.map(i => i.time ? Object.assign({}, i, {time:null, held:i.time}) : i) : items);
 items.forEach(i => { if (i.held) { i.time = i.held; delete i.held; } });
 /* Each desk phone keeps its own marker there too, saying whether it is silenced, so the iPhone can tell which ones have done it. */
-const DESK = ['S8', 'A16'], ME = POCKET ? '' : /SM-G95/.test(navigator.userAgent) ? 'S8' : /SM-A166/.test(navigator.userAgent) ? 'A16' : '';
+const DESK = ['S8', 'A16', 'A13'], ME = POCKET ? '' : /SM-G95/.test(navigator.userAgent) ? 'S8' : /SM-A166/.test(navigator.userAgent) ? 'A16' : /SM-A135/.test(navigator.userAgent) ? 'A13' : '';
 const isMark = uid => uid === QUIET || /^phone-/.test(uid);
 let phones = recall('phones', {}); // what each one last said: true when silenced
 const late = () => DESK.filter(n => quiet.on ? phones[n] !== true : phones[n] === true);
